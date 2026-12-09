@@ -1,0 +1,5117 @@
+---
+title: "EthiopiaD"
+output: html_document
+date: "2026-06-25"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+# Importing Ethiopia Data
+```{r}
+# Importing Ethiopia Data
+Edata <- read.csv("~/Desktop/Ethiopia/Ethiopiadata.csv")
+View(Edata)
+colnames(Edata)
+
+```
+
+```{r}
+library(dplyr)
+New_Edata <- Edata %>% dplyr::select(sex, age ,years_of_education, multilingual, word_list_total_immediate_correct, total_repetitions, total_intrusions, delayed_correct, delayed_repetitions,  delayed_intrusions, animals_correct, animals_repetitions,  animals_rule_violations, vegetables_correct, vegetables_repetitions,  vegetables_rule_violations)
+
+View(New_Edata)
+
+write.csv(New_Edata, "New_data.csv", row.names = FALSE) 
+
+```
+
+```{r}
+# Importing Ethiopia original data
+Edata <- read.csv("~/Desktop/Data1/Ethiopia_dataset/Ethiopiadata.csv")
+View(Edata)
+library(dplyr)
+
+# Selecting Only Columns of Interest
+New_Edata <- Edata %>% dplyr::select(sex, age ,years_of_education, multilingual, word_list_total_immediate_correct, total_repetitions, total_intrusions, delayed_correct, delayed_repetitions,  delayed_intrusions, animals_correct, animals_repetitions,  animals_rule_violations, vegetables_correct, vegetables_repetitions,  vegetables_rule_violations)
+
+View(New_Edata)
+```
+```{r}
+New_Edata2 <- 
+  
+  library(dplyr)
+
+# 1. Create New_Edata2 and rename the columns all in one step
+New_Edata2 <- New_Edata %>%
+  rename(
+    # New Name                             = Old Name
+    "WL_immediate_recall_repetition_error" = "total_repetitions",
+    "WL_immediate_recall_intrusion_error"  = "total_intrusions",
+    "WL_delayed_recall_repetition_error"   = "delayed_repetitions",
+    "WL_delayed_recall_intrusion_error"    = "delayed_intrusions",
+    "Animal_fluency_repetition_error"      = "animals_repetitions",
+    "Animal_fluency_rule_violation_error"  = "animals_rule_violations",
+    "Vegetable_fluency_repetition_error"   = "vegetables_repetitions",
+    "Vegetables_fluency_rule_violations"   = "vegetables_rule_violations"
+  )
+
+# 2. Verify that your new dataset has the correct names
+colnames(New_Edata2)
+
+  
+```
+
+```{r}
+summary(New_Edata[, c("age", "years_of_education", "sex", "multilingual")])
+
+library(dplyr)
+
+New_Edata %>%
+  summarise(
+    Mean_Age = mean(age, na.rm = TRUE),
+    SD_Age   = sd(age, na.rm = TRUE),
+    Mean_Edu = mean(years_of_education, na.rm = TRUE),
+    SD_Edu   = sd(years_of_education, na.rm = TRUE)
+  )
+
+# Check breakdown of Sex
+New_Edata %>%
+  count(sex) %>%
+  mutate(percentage = (n / sum(n)) * 100)
+
+# Check breakdown of Multilingual status
+New_Edata %>%
+  count(multilingual) %>%
+  mutate(percentage = (n / sum(n)) * 100)
+
+
+```
+
+
+
+
+
+
+```{r}
+# Saving the selected columns only
+write.csv(New_Edata, "New_data.csv", row.names = FALSE) 
+```
+
+```{r}
+# Install required packages install
+install.packages(c("ggplot2", "dplyr", "tidyr", "broom", "ggpubr", "gridExtra", "corrplot", "ggcorrplot", "sjPlot", "parameters", "see", "patchwork", "viridis", "RColorBrewer"))
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(broom)
+library(ggpubr)
+library(corrplot)
+library(RColorBrewer)
+library(gridExtra)
+library(ggcorrplot)
+library(viridis)
+library(viridisLite)
+library(tidyverse)
+library(tidyselect)
+
+# Inspect data
+colnames(New_Edata)
+str(New_Edata)
+head(New_Edata)
+summary(New_Edata)
+
+# Ensure correct variable types
+New_Edata$sex <-as.factor(New_Edata$sex)
+New_Edata$sex <- as.factor(New_Edata$sex)
+New_Edata$age <- as.numeric(New_Edata$age)
+New_Edata$years_education <- as.numeric(New_Edata$years_of_education) 
+
+# Define outcome variables
+outcomes <- c("total_repetitions", "total_intrusions", "delayed_repetitions", "delayed_intrusions", "animals_repetitions", "animals_rule_violations", "vegetables_repetitions", "vegetables_rule_violations")
+
+
+# Define Predictors
+predictors <- c("sex", "age", "years_of_education", "multilingual") 
+
+# regression models
+models <- lapply(outcomes, function(outcome) { 
+  formula <- as.formula(
+    paste(outcome, "~",
+          paste(predictors, collapse = " + "))
+    ) 
+  lm(formula, data = New_Edata) }) 
+
+
+# Name the models 
+names(models) <- outcomes 
+
+# View Summary of each model
+lapply(models, summary)
+
+# Extract tidy results from all models into one data Frame 
+all_results <- bind_rows( 
+  lapply(names(models), function(outcome) { 
+    tidy(models[[outcome]], conf.int = TRUE) %>% 
+      mutate(outcome = outcome) 
+    }) 
+  ) 
+
+# Remove intercept rows for visualization 
+all_results_no_intercept <- all_results %>%
+  filter(term != "(Intercept)") 
+
+# View the combined results 
+print(all_results_no_intercept)
+
+
+# creating a clean forest plot for all models
+ggplot(all_results_no_intercept, 
+       aes(x = estimate, 
+           y = term, 
+           color = term)) + 
+  geom_point(size = 3) + 
+  geom_errorbar(aes(xmin = conf.low, 
+                     xmax = conf.high), 
+                 height = 0.2, 
+                 linewidth = 0.8) + 
+  geom_vline(xintercept = 0, 
+             linetype = "dashed", 
+             color = "red", 
+             linewidth = 0.8) + 
+  facet_wrap(~ outcome, 
+             scales = "free_x", 
+             ncol = 2) + 
+  scale_color_brewer(palette = "Set1") + 
+  labs(title = "Regression Coefficients for Demographic 
+       Predictors of Test Errors", 
+       subtitle = "Error bars represent 95% confidence intervals", 
+       x = "Regression Coefficient (β)", 
+       y = "Predictor", 
+       color = "Predictor") + 
+  theme_classic() + 
+  theme( 
+    strip.background = element_rect(fill = "lightblue"), 
+    strip.text = element_text(face = "bold", size = 9), 
+    axis.text = element_text(size = 9), 
+    plot.title = element_text(face = "bold", size = 11), 
+    legend.position = "bottom" 
+    )
+
+# Save the plot 
+ggsave("Forest_plot_all_outcomes.tiff", 
+       width = 12, height = 10, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+
+
+
+# Ensure correct variable types
+New_Edata2$sex <-as.factor(New_Edata2$sex)
+New_Edata2$sex <- as.factor(New_Edata2$sex)
+New_Edata2$age <- as.numeric(New_Edata2$age)
+New_Edata2$years_education <- as.numeric(New_Edata2$years_of_education) 
+
+# Define outcome variables
+outcomes <- c("WL_immediate_recall_repetition_error", "WL_immediate_recall_intrusion_error", "WL_delayed_recall_repetition_error", "WL_delayed_recall_intrusion_error", "Animal_fluency_repetition_error", "Animal_fluency_rule_violation_error", "Vegetable_fluency_repetition_error", "Vegetables_fluency_rule_violations")
+
+
+# Define Predictors
+predictors <- c("sex", "age", "years_of_education", "multilingual") 
+
+# regression models
+models <- lapply(outcomes, function(outcome) { 
+  formula <- as.formula(
+    paste(outcome, "~",
+          paste(predictors, collapse = " + "))
+    ) 
+  lm(formula, data = New_Edata2) }) 
+
+
+# Name the models 
+names(models) <- outcomes 
+
+# View Summary of each model
+lapply(models, summary)
+
+# Extract tidy results from all models into one data Frame 
+all_results <- bind_rows( 
+  lapply(names(models), function(outcome) { 
+    tidy(models[[outcome]], conf.int = TRUE) %>% 
+      mutate(outcome = outcome) 
+    }) 
+  ) 
+
+# Remove intercept rows for visualization 
+all_results_no_intercept2 <- all_results %>%
+  filter(term != "(Intercept)") 
+
+# View the combined results 
+print(all_results_no_intercept2)
+
+
+# creating a clean forest plot for all models
+ggplot(all_results_no_intercept2, 
+       aes(x = estimate, 
+           y = term, 
+           color = term)) + 
+  geom_point(size = 3) + 
+  geom_errorbar(aes(xmin = conf.low, 
+                     xmax = conf.high), 
+                 height = 0.2, 
+                 linewidth = 0.8) + 
+  geom_vline(xintercept = 0, 
+             linetype = "dashed", 
+             color = "red", 
+             linewidth = 0.8) + 
+  facet_wrap(~ outcome, 
+             scales = "free_x", 
+             ncol = 2) + 
+  scale_color_brewer(palette = "Set1") + 
+  labs(title = "Regression Coefficients for Demographic 
+       Predictors of Test Errors", 
+       subtitle = "Error bars represent 95% confidence intervals", 
+       x = "Regression Coefficient (β)", 
+       y = "Predictor", 
+       color = "Predictor") + 
+  theme_classic() + 
+  theme( 
+    strip.background = element_rect(fill = "lightblue"), 
+    strip.text = element_text(face = "bold", size = 9), 
+    axis.text = element_text(size = 9), 
+    plot.title = element_text(face = "bold", size = 11), 
+    legend.position = "bottom" 
+    )
+# Save the plot 
+ggsave("Forest_plot_all_outcomes2.tiff", 
+       width = 12, height = 10, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+
+
+
+
+
+
+library(dplyr)
+library(ggplot2)
+
+# RENAMING THE OUTCOME TERMS
+
+# 1. Fit the 8 separate models using your actual dataset columns
+m1 <- lm(total_repetitions ~ age + years_education + sex + multilingual, data = New_Edata)
+m2 <- lm(total_intrusions ~ age + years_education + sex + multilingual, data = New_Edata)
+m3 <- lm(delayed_repetitions ~ age + years_education + sex + multilingual, data = New_Edata)
+m4 <- lm(delayed_intrusions ~ age + years_education + sex + multilingual, data = New_Edata)
+m5 <- lm(animals_repetitions ~ age + years_education + sex + multilingual, data = New_Edata)
+m6 <- lm(animals_rule_violations ~ age + years_education + sex + multilingual, data = New_Edata)
+m7 <- lm(vegetables_repetitions ~ age + years_education + sex + multilingual, data = New_Edata)
+m8 <- lm(vegetables_rule_violations ~ age + years_education + sex + multilingual, data = New_Edata)
+
+# 2. Extract coefficients and label them with the Outcome name
+df1 <- tidy(m1, conf.int = TRUE) %>% mutate(Outcome = "total_repetitions")
+df2 <- tidy(m2, conf.int = TRUE) %>% mutate(Outcome = "total_intrusions")
+df3 <- tidy(m3, conf.int = TRUE) %>% mutate(Outcome = "delayed_repetitions")
+df4 <- tidy(m4, conf.int = TRUE) %>% mutate(Outcome = "delayed_intrusions")
+df5 <- tidy(m5, conf.int = TRUE) %>% mutate(Outcome = "animals_repetitions")
+df6 <- tidy(m6, conf.int = TRUE) %>% mutate(Outcome = "animals_rule_violations")
+df7 <- tidy(m7, conf.int = TRUE) %>% mutate(Outcome = "vegetables_repetitions")
+df8 <- tidy(m8, conf.int = TRUE) %>% mutate(Outcome = "vegetables_rule_violations")
+
+# 3. Stack them on top of each other to formally create 'plot_data'
+plot_data <- bind_rows(df1, df2, df3, df4, df5, df6, df7, df8)
+
+# 4. Now that plot_data definitely exists, rename the rows and clean up predictors
+
+plot_data <- plot_data %>%
+  # Filter out the intercepts
+  filter(term != "(Intercept)") %>%
+  # Rename predictors for the plot axis
+  mutate(term = case_match(term,
+    "age" ~ "Age (Years)",
+    "years_education" ~ "Education (Years)",
+    "sexMale" ~ "Sex (Male)",
+    "multilingualYes" ~ "Multilingual (Yes)",
+    .default = term
+  )) %>%
+  # Rename your outcomes
+  mutate(Outcome = case_match(Outcome,
+    "total_repetitions"           ~ "WL immediate recall repetition error",
+    "total_intrusions"            ~ "WL immediate recall intrusion error",
+    "delayed_repetitions"         ~ "WL delayed recall repetition error",
+    "delayed_intrusions"          ~ "WL delayed recall intrusion error",
+    "animals_repetitions"         ~ "Animal fluency repetition error",
+    "animals_rule_violations"     ~ "Animals fluency rule violation error",
+    "vegetables_repetitions"       ~ "Vegetables fluency repetitions error",
+    "vegetables_rule_violations"  ~ "Vegetables fluency rule violations error",
+    .default = Outcome # Fixed spelling typo here from .defult
+  ))
+
+# Building an updated plot using the freshly cleaned plot_data
+forest_plot <- ggplot(plot_data, aes(x = estimate, y = term, color = Outcome)) +
+ 
+  # 1. Add a dashed vertical line at 0 (null effect line)
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray40", linewidth = 0.5) +
+ 
+  # 2. Plot the regression coefficients and confidence intervals
+  # (position_dodge keeps the 8 error bars from overlapping on top of each other)
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high),
+                  position = position_dodge(width = 0.7), size = 0.6, linewidth = 0.6) +
+ 
+  # 3. Add clean axis labels and titles
+  labs(x = "Regression Coefficient (Beta with 95% CI)",
+       y = "Predictors",
+       title = "Predictors of Neuropsychological Error Rates",
+       subtitle = "Linear regression estimates across cognitive error domains") +
+ 
+  # 4. Use a clean, classic academic layout
+  theme_classic(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    plot.subtitle = element_text(size = 10, face = "italic", hjust = 0.5),
+    legend.position = "right",                    # Moves your 8 new names to the side
+    legend.title = element_text(face = "bold"),   # Adds a bold title to the legend
+    axis.text = element_text(color = "black"),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 0.8)
+  ) +
+ 
+  # 5. Use a distinct color palette to tell the 8 error types apart
+  scale_color_brewer(palette = "Set2")
+
+# 6. VIEW THE PLOT IN RSTUDIO
+forest_plot
+
+# Save the plot 
+ggsave("Forest_plot_all_outcomes3.tiff", 
+       width = 12, height = 10, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+
+
+
+
+
+# 1. Build the models first
+mod_wordlist  <- lm(delayed_intrusions ~ age + years_of_education + sex + multilingual, data = New_Edata)
+mod_animal    <- lm(animals_repetitions ~ age + years_of_education + sex + multilingual, data = New_Edata)
+mod_vegetable <- lm(vegetables_repetitions ~ age + years_education + sex + multilingual, data = New_Edata)
+
+# 2. Check if they were created successfully by printing one
+print(mod_wordlist)
+
+
+# Instal 
+install.packages("ggeffects")
+library(ggeffects)
+library(effects)
+
+# Calculate the predicted effects of Age across your models
+pred_wordlist  <- ggeffect(mod_wordlist, terms = "age") %>% mutate(Outcome = "delayed_intrusion")
+pred_animal    <- ggeffect(mod_animal, terms = "age") %>% mutate(Outcome = "animal_repetition")
+pred_vegetable <- ggeffect(mod_vegetable, terms = "age") %>% mutate(Outcome = "vegetable_repetition")
+
+# Combine predictions
+all_predictions <- bind_rows(pred_wordlist, pred_animal, pred_vegetable)
+
+# Plot the slopes side-by-side using facets
+ggplot(all_predictions, aes(x = x, y = predicted)) +
+  geom_line(color = "darkblue", linewidth = 1) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), fill = "darkblue", alpha = 0.15) +
+  facet_wrap(~ Outcome, scales = "free_y") + # separate plot for each outcome
+  labs(x = "Age (Years)",
+       y = "Predicted Number of Errors (Adjusted)",
+       title = "Adjusted Effect of Age on test Errors") +
+  theme_bw(base_size = 12) +
+  theme(strip.background = element_rect(fill = "gray95"),
+        strip.text = element_text(face = "bold"))
+
+
+
+
+
+# Scatter PLOT showing delayed intrusion against age for sex
+
+# Recode sex variable from 1/2 to Male/Female
+New_Edata1 <- New_Edata2 %>%
+  mutate(sex_label = case_when(
+    sex == 1 ~ "Male",
+    sex == 2 ~ "Female",
+    TRUE ~ NA_character_
+  ))
+
+# Verify recoding worked
+table(New_Edata1$sex_label)
+
+# Confirm your key variables exist and look correct
+summary(New_Edata1$age)
+summary(New_Edata1$WL_delayed_recall_intrusion_error)
+table(New_Edata1$sex_label)
+
+# Check for missing values
+sum(is.na(New_Edata1$age))
+sum(is.na(New_Edata1$WL_delayed_recall_intrusion_error))
+sum(is.na(New_Edata1$sex_label))
+
+library(ggplot2) 
+ggplot(New_Edata1, aes(x = age, y = WL_delayed_recall_intrusion_error, color = sex_label)) + 
+  geom_point() + 
+  theme_classic()
+
+
+ibrary(ggplot2)
+library(dplyr)
+
+# Define custom colors for sex
+sex_colors <- c("Male" = "steelblue",
+                "Female" = "salmon")
+
+# Create the scatter plot
+scatter_plot <- ggplot(New_Edata1,
+                        aes(x = age,
+                            y = WL_delayed_recall_intrusion_error,
+                            color = sex_label,
+                            fill = sex_label)) +
+ 
+  # Add individual data points
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+ 
+  # Add regression lines separately for each sex
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.15,
+              linewidth = 1.2) +
+ 
+  # Apply custom colors
+  scale_color_manual(values = sex_colors,
+                     name = "Sex") +
+  scale_fill_manual(values = sex_colors,
+                    name = "Sex") +
+ 
+  # Add reference line at zero intrusions
+  geom_hline(yintercept = 0,
+             linetype = "dashed",
+             color = "gray50",
+             linewidth = 0.5) +
+ 
+  # Labels and titles
+  labs(
+    title = "Influence of Age on Word List Delayed Intrusion
+             Errors by Sex",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Age (years)",
+    y = "WL_delayed_recall_intrusion_error (frequency)",
+    color = "Sex",
+    fill = "Sex",
+    caption = "Linear regression lines shown
+               separately for males and females"
+  ) +
+ 
+  # Clean theme
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 10, color = "gray40"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    legend.position = "top",
+    legend.title = element_text(face = "bold"),
+    legend.background = element_rect(
+      fill = "white", color = "gray80"),
+    plot.caption = element_text(
+      size = 8, color = "gray50")
+  )
+
+# Display the plot
+print(scatter_plot)
+
+
+library(ggpubr)
+
+scatter_plot_annotated <- scatter_plot +
+  stat_cor(aes(color = sex_label),
+           method = "pearson",
+           label.x.npc = "left",
+           label.y.npc = "top",
+           size = 3.5,
+           show.legend = FALSE)
+
+print(scatter_plot_annotated)
+
+# SAVE FIRST SCATTER PLOT
+ggsave("Scatter_plot_all_outcomes1.tiff", 
+       width = 12, height = 10, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+scatter_faceted <- ggplot(New_Edata1,
+                           aes(x = age,
+                               y = WL_delayed_recall_intrusion_error,
+                               color = sex_label,
+                               fill = sex_label)) +
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.2,
+              linewidth = 1.2) +
+  scale_color_manual(values = sex_colors) +
+  scale_fill_manual(values = sex_colors) +
+ 
+  # Split into separate panels by sex
+  facet_wrap(~ sex_label, ncol = 2) +
+ 
+  # Add correlation per panel
+  stat_cor(method = "pearson",
+           label.x.npc = "left",
+           size = 3.5) +
+ 
+  labs(
+    title = "Age and Word List Delayed Intrusion Errors
+             Stratified by Sex",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Age (years)",
+    y = "Delayed Intrusion Errors (frequency)"
+  ) +
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 11),
+    legend.position = "none",
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10)
+  )
+
+print(scatter_faceted)
+
+
+# Save combined plot
+ggsave("Age_DelayedIntrusions_by_Sex.tiff",
+       plot = scatter_plot_annotated,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+# Save faceted plot
+ggsave("Age_DelayedIntrusions_Faceted_Sex2.tiff",
+       plot = scatter_faceted,
+       width = 10,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+
+
+
+
+# Scatter PLOT showing Animal Fluency repetition error against age for sex
+
+# Confirm your key variables exist and look correct
+summary(New_Edata1$age)
+summary(New_Edata1$Animal_fluency_repetition_error)
+table(New_Edata1$sex_label)
+
+# Check for missing values
+sum(is.na(New_Edata1$age))
+sum(is.na(New_Edata1$Animal_fluency_repetition_error))
+sum(is.na(New_Edata1$sex_label))
+
+library(ggplot2) 
+ggplot(New_Edata1, aes(x = age, y = Animal_fluency_repetition_error, color = sex_label)) + 
+  geom_point() + 
+  theme_classic()
+
+
+ibrary(ggplot2)
+library(dplyr)
+
+# Define custom colors for sex
+sex_colors <- c("Male" = "steelblue",
+                "Female" = "salmon")
+
+# Create the scatter plot
+scatter_plot <- ggplot(New_Edata1,
+                        aes(x = age,
+                            y = Animal_fluency_repetition_error,
+                            color = sex_label,
+                            fill = sex_label)) +
+ 
+  # Add individual data points
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+ 
+  # Add regression lines separately for each sex
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.15,
+              linewidth = 1.2) +
+ 
+  # Apply custom colors
+  scale_color_manual(values = sex_colors,
+                     name = "Sex") +
+  scale_fill_manual(values = sex_colors,
+                    name = "Sex") +
+ 
+  # Add reference line at zero intrusions
+  geom_hline(yintercept = 0,
+             linetype = "dashed",
+             color = "gray50",
+             linewidth = 0.5) +
+ 
+  # Labels and titles
+  labs(
+    title = "Influence of Age on Animal repetition error
+             Errors by Sex",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Age (years)",
+    y = "Animal repetition Errors (frequency)",
+    color = "Sex",
+    fill = "Sex",
+    caption = "Linear regression lines shown
+               separately for males and females"
+  ) +
+ 
+  # Clean theme
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 10, color = "gray40"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    legend.position = "top",
+    legend.title = element_text(face = "bold"),
+    legend.background = element_rect(
+      fill = "white", color = "gray80"),
+    plot.caption = element_text(
+      size = 8, color = "gray50")
+  )
+
+# Display the plot
+print(scatter_plot)
+
+
+library(ggpubr)
+
+scatter_plot_annotated <- scatter_plot +
+  stat_cor(aes(color = sex_label),
+           method = "pearson",
+           label.x.npc = "left",
+           label.y.npc = "top",
+           size = 3.5,
+           show.legend = FALSE)
+
+print(scatter_plot_annotated)
+# Save combined plot
+ggsave("Age_AnimalRepetition_by_Sex4.tiff",
+       plot = scatter_plot_annotated,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+scatter_faceted <- ggplot(New_Edata1,
+                           aes(x = age,
+                               y = Animal_fluency_repetition_error,
+                               color = sex_label,
+                               fill = sex_label)) +
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.2,
+              linewidth = 1.2) +
+  scale_color_manual(values = sex_colors) +
+  scale_fill_manual(values = sex_colors) +
+ 
+  # Split into separate panels by sex
+  facet_wrap(~ sex_label, ncol = 2) +
+ 
+  # Add correlation per panel
+  stat_cor(method = "pearson",
+           label.x.npc = "left",
+           size = 3.5) +
+ 
+  labs(
+    title = "Age and Animal Fluency repetition Errors
+             Stratified by Sex",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Age (years)",
+    y = "repetition errors (frequency)"
+  ) +
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 11),
+    legend.position = "none",
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10)
+  )
+
+print(scatter_faceted)
+
+# Save faceted plot
+ggsave("Age_AnimalRepetition_Faceted_Sex5.tiff",
+       plot = scatter_faceted,
+       width = 10,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+
+
+# Scatter PLOT showing Animal Fluency repetition error against Education for sex
+
+# Confirm your key variables exist and look correct
+summary(New_Edata1$years_of_education)
+summary(New_Edata1$Animal_fluency_repetition_error)
+table(New_Edata1$sex_label)
+
+# Check for missing values
+sum(is.na(New_Edata1$years_of_education))
+sum(is.na(New_Edata1$Animal_fluency_repetition_error))
+sum(is.na(New_Edata1$sex_label))
+
+library(ggplot2) 
+ggplot(New_Edata1, aes(x = years_of_education, y = Animal_fluency_repetition_error, color = sex_label)) + 
+  geom_point() + 
+  theme_classic()
+
+
+ibrary(ggplot2)
+library(dplyr)
+
+# Define custom colors for sex
+sex_colors <- c("Male" = "steelblue",
+                "Female" = "salmon")
+
+# Create the scatter plot
+scatter_plot <- ggplot(New_Edata1,
+                        aes(x = years_of_education,
+                            y = Animal_fluency_repetition_error,
+                            color = sex_label,
+                            fill = sex_label)) +
+ 
+  # Add individual data points
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+ 
+  # Add regression lines separately for each sex
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.15,
+              linewidth = 1.2) +
+ 
+  # Apply custom colors
+  scale_color_manual(values = sex_colors,
+                     name = "Sex") +
+  scale_fill_manual(values = sex_colors,
+                    name = "Sex") +
+ 
+  # Add reference line at zero intrusions
+  geom_hline(yintercept = 0,
+             linetype = "dashed",
+             color = "gray50",
+             linewidth = 0.5) +
+ 
+  # Labels and titles
+  labs(
+    title = "Influence of Education on Animal repetition error
+             Errors by Sex",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Years of education",
+    y = "Animal repetition Errors (frequency)",
+    color = "Sex",
+    fill = "Sex",
+    caption = "Linear regression lines shown
+               separately for males and females"
+  ) +
+ 
+  # Clean theme
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 10, color = "gray40"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    legend.position = "top",
+    legend.title = element_text(face = "bold"),
+    legend.background = element_rect(
+      fill = "white", color = "gray80"),
+    plot.caption = element_text(
+      size = 8, color = "gray50")
+  )
+
+# Display the plot
+print(scatter_plot)
+
+
+library(ggpubr)
+
+scatter_plot_annotated <- scatter_plot +
+  stat_cor(aes(color = sex_label),
+           method = "pearson",
+           label.x.npc = "left",
+           label.y.npc = "top",
+           size = 3.5,
+           show.legend = FALSE)
+
+print(scatter_plot_annotated)
+
+# Save combined plot
+ggsave("Age_Animal_repetition_Educa_by_Sex.tiff",
+       plot = scatter_plot_annotated,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+scatter_faceted <- ggplot(New_Edata1,
+                           aes(x = years_of_education,
+                               y = Animal_fluency_repetition_error,
+                               color = sex_label,
+                               fill = sex_label)) +
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.2,
+              linewidth = 1.2) +
+  scale_color_manual(values = sex_colors) +
+  scale_fill_manual(values = sex_colors) +
+ 
+  # Split into separate panels by sex
+  facet_wrap(~ sex_label, ncol = 2) +
+ 
+  # Add correlation per panel
+  stat_cor(method = "pearson",
+           label.x.npc = "left",
+           size = 3.5) +
+ 
+  labs(
+    title = "Education and Animal fluency repetition Errors
+             Stratified by Sex",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Years of Education",
+    y = "Animal fluency repetition errors (frequency)"
+  ) +
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 11),
+    legend.position = "none",
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10)
+  )
+
+print(scatter_faceted)
+
+# Save faceted plot
+ggsave("Age_AnimalRepetition_Educa_Faceted_Sex8.tiff",
+       plot = scatter_faceted,
+       width = 10,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+
+
+# Scatter PLOT showing Animal Fluency repetition error against Education for multilingual
+
+# Recode sex variable from 1/2 to Male/Female
+New_Edata1 <- New_Edata2 %>%
+  mutate(multilingual_label = case_when(
+    multilingual == 0 ~ "monoligualism",
+    multilingual == 1 ~ "multiligualism",
+    TRUE ~ NA_character_
+  ))
+
+# Verify recoding worked
+table(New_Edata1$multilingual_label)
+
+# Confirm your key variables exist and look correct
+summary(New_Edata1$years_of_education)
+summary(New_Edata1$Animal_fluency_repetition_error)
+table(New_Edata1$multilingual_label)
+
+# Check for missing values
+sum(is.na(New_Edata1$years_of_education))
+sum(is.na(New_Edata$Animal_fluency_repetition_error))
+sum(is.na(New_Edata1$multiligual_label))
+
+library(ggplot2) 
+ggplot(New_Edata1, aes(x = years_of_education, y = Animal_fluency_repetition_error, color = multilingual_label)) + 
+  geom_point() + 
+  theme_classic()
+
+# Define custom colors for multiligual
+multilingual_colors <- c("Monolingualism" = "steelblue",
+                "multilingualism" = "salmon")
+
+# Create the scatter plot
+scatter_plot <- ggplot(New_Edata1,
+                        aes(x = years_of_education,
+                            y = Animal_fluency_repetition_error,
+                            color = multilingual_label,
+                            fill = multilingual_label)) +
+ 
+  # Add individual data points
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = multilingual_label)) +
+ 
+  # Add regression lines separately for each multilingual
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.15,
+              linewidth = 1.2) +
+ 
+  # Apply custom colors
+  scale_color_manual(values = multilingual_colors,
+                     name = "multilingual") +
+  scale_fill_manual(values = multilingual_colors,
+                    name = "multilingual") +
+ 
+  # Add reference line at zero repetition
+  geom_hline(yintercept = 0,
+             linetype = "dashed",
+             color = "gray50",
+             linewidth = 0.5) +
+ 
+  # Labels and titles
+  labs(
+    title = "Influence of Education on Animal repetition error
+             Errors by languages spoken",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Years of education",
+    y = "Animal repetition Errors (frequency)",
+    color = "multilingual",
+    fill = "multilingual",
+    caption = "Linear regression lines shown
+               separately for males and females"
+  ) +
+ 
+  # Clean theme
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 10, color = "gray40"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    legend.position = "top",
+    legend.title = element_text(face = "bold"),
+    legend.background = element_rect(
+      fill = "white", color = "gray80"),
+    plot.caption = element_text(
+      size = 8, color = "gray50")
+  )
+
+# Display the plot
+print(scatter_plot)
+
+
+library(ggpubr)
+
+scatter_plot_annotated <- scatter_plot +
+  stat_cor(aes(color = multilingual_label),
+           method = "pearson",
+           label.x.npc = "left",
+           label.y.npc = "top",
+           size = 3.5,
+           show.legend = FALSE)
+
+print(scatter_plot_annotated)
+
+scatter_faceted <- ggplot(New_Edata1,
+                           aes(x = years_of_education,
+                               y = Animal_fluency_repetition_error,
+                               color = multilingual_label,
+                               fill = sex_label)) +
+  geom_point(alpha = 0.6,
+             size = 2.5,
+             shape = 21,
+             color = "white",
+             aes(fill = sex_label)) +
+  geom_smooth(method = "lm",
+              se = TRUE,
+              alpha = 0.2,
+              linewidth = 1.2) +
+  scale_color_manual(values = multilingual_colors) +
+  scale_fill_manual(values = multilingual_colors) +
+ 
+  # Split into separate panels by languages spoken
+  facet_wrap(~ multilingual_label, ncol = 2) +
+ 
+  # Add correlation per panel
+  stat_cor(method = "pearson",
+           label.x.npc = "left",
+           size = 3.5) +
+ 
+  labs(
+    title = "Education and Animal repetition Errors
+             Stratified by languages spoken",
+    subtitle = "Shaded areas represent 95%
+                confidence intervals",
+    x = "Years of Education",
+    y = "repetition errors (frequency)"
+  ) +
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 11),
+    legend.position = "none",
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10)
+  )
+
+print(scatter_faceted)
+
+
+# Save combined plot
+ggsave("Age_Animal_repetition_by_Sex.tiff",
+       plot = scatter_plot_annotated,
+       width = 8,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+# Save faceted plot
+ggsave("Age_AnimalRepetition_Faceted_Sex.tiff",
+       plot = scatter_faceted,
+       width = 10,
+       height = 6,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+
+
+
+
+
+
+
+
+# Visualization 2 — Heatmap of Standardized Beta Coefficients
+# Extract standardized beta coefficients 
+# Data standardization 
+New_Edata_scaled <- New_Edata %>% 
+  mutate(across(c(age, years_of_education, 
+                  multilingual), scale), 
+         sex = as.numeric(as.factor(sex)))
+
+# Run standardized models 
+std_models <- lapply(outcomes, function(outcome) { 
+  formula <- as.formula(paste(outcome, "~", 
+                              paste(predictors, 
+                                    collapse = " + "))) 
+  lm(formula, data = New_Edata_scaled) 
+  }) 
+names(std_models) <- outcomes
+
+# Extract standardized coefficients 
+std_results <- bind_rows( 
+  lapply(names(std_models), function(outcome) { 
+    tidy(std_models[[outcome]]) %>%
+      mutate(outcome = outcome) 
+    }) 
+  ) %>% 
+  filter(term != "(Intercept)")
+
+# Reshape for heatmap 
+heatmap_data <- std_results %>% 
+  select(term, outcome, estimate) %>% 
+  pivot_wider(names_from = outcome, 
+              values_from = estimate)
+
+# Define Outcomes
+outcomes <- c("total_repetitions", "total_intrusions", 
+              "delayed_repetitions", 
+              "delayed_intrusions", 
+              "animals_repetitions", 
+              "animals_rule_violations", 
+              "vegetables_repetitions", 
+              "vegetables_rule_violations") 
+
+# Define Predictors
+predictors <- c("sex", "age", 
+                "years_of_education", 
+                "multilingual") 
+
+# Scale continuous predictors 
+New_Edata_scaled <- New_Edata %>% 
+  mutate( 
+    age = scale(age), 
+    years_of_education = scale(years_of_education), 
+    multilingual = as.numeric( 
+      as.factor(multilingual)), 
+    sex = as.numeric(as.factor(sex)) 
+    )
+
+# Run standardized models 
+std_models <- lapply(outcomes, function(outcome) { 
+  formula <- as.formula(
+    paste(outcome, "~", 
+          paste(predictors, collapse = " + "))) 
+  lm(formula, data = New_Edata_scaled) 
+  }) 
+names(std_models) <- outcomes
+
+# Step 2d: Extract standardized coefficients 
+std_results <- bind_rows(
+  lapply(names(std_models), function(outcome) { 
+    tidy(std_models[[outcome]]) %>% 
+      mutate(outcome = outcome) 
+    }) 
+  ) %>% 
+  filter(term != "(Intercept)") 
+
+# Verify std_results looks correct 
+print(std_results)
+str(std_results)
+colnames(std_results)
+unique(std_results$term)
+unique(std_results$outcome)
+
+# Reshape for heatmap 
+heatmap_data <- std_results %>% 
+  select(term, outcome, estimate) %>% 
+  pivot_wider(names_from = outcome, 
+              values_from = estimate)
+# Varify heatmap
+print(heatmap_data)
+str(heatmap_data)
+colnames(heatmap_data)
+
+# convert to matrix
+ncol(heatmap_data)
+nrow(heatmap_data)
+term_names <- heatmap_data$term
+heatmap_matrix <- as.matrix(heatmap_data[,-1])
+rownames(heatmap_matrix) <- term_names
+print(heatmap_matrix)
+dim(heatmap_matrix)
+
+colnames(heatmap_long)
+head(heatmap_long)
+
+library(reshape2) 
+# Convert matrix to long format for ggplot 
+heatmap_long <- melt(heatmap_matrix) 
+# Rename columns for clarity 
+colnames(heatmap_long) <- c("Predictor", 
+                            "Outcome", "Beta")
+
+# Create heatmap 
+ggplot(heatmap_long, 
+       aes(x = Outcome, 
+           y = Predictor, 
+           fill = Beta)) + 
+  geom_tile(color = "white", 
+            linewidth = 0.5) + 
+  geom_text(aes(label = round(Beta, 2)), 
+            size = 3.5, 
+            color = "black") + 
+  scale_fill_gradient2( 
+    low = "blue", 
+    mid = "white", 
+    high = "red", 
+    midpoint = 0, 
+    name = "Standardized β") + 
+  labs( 
+    title = "Heatmap of Standardized 
+    Regression Coefficients", 
+    subtitle = "Red = positive effect, 
+    Blue = negative effect", 
+    x = "Neuropsychological Outcome", 
+    y = "Demographic Predictor") + 
+  theme_classic() + 
+  theme( 
+    axis.text.x = element_text( 
+      angle = 45, hjust = 1, size = 9), 
+    axis.text.y = element_text(size = 10), 
+    plot.title = element_text(face = "bold"), 
+    legend.position = "right" 
+    ) 
+
+# Save the heatmap 
+ggsave("Heatmap_standardized_betas.tiff", 
+       width = 12, height = 6, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+# Visualization 3 - Scatter Plot with regression lines
+
+#Age vs each outcome 
+age_plots <- lapply(outcomes, function(outcome) { 
+  ggplot(New_Edata, 
+         aes(x = "age", y = outcome)) + 
+    geom_point(alpha = 0.4, 
+               color = "steelblue", 
+               size = 2) + 
+    geom_smooth(method = "lm", 
+                color = "red", 
+                se = TRUE, 
+                fill = "pink") + 
+    labs(title = outcome, 
+         x = "Age", y = "Error Frequency") + 
+    theme_classic() + 
+    theme(plot.title = element_text( 
+      size = 9, face = "bold"))
+  }) 
+
+# Arrange all age plots together
+install.packages("patchwork")
+library(patchwork)
+age_grid <- wrap_plots(age_plots, ncol + 4)
+
+age_grid + plot_annotation( 
+  title = "Age as Predictor of Neuropsychological Errors", 
+  theme = theme(plot.title = element_text( 
+    face = "bold", size = 12)))
+
+ggsave("Age_scatter_plots.tiff", 
+       width = 14, height = 8, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+# Education vs each outcome 
+edu_plots <- lapply(outcomes, function(outcome) { 
+  ggplot(New_Edata, 
+         aes(x = "years_education", 
+                    y = outcome)) + 
+    geom_point(alpha = 0.4, 
+               color = "darkgreen", 
+               size = 2) + 
+    geom_smooth(method = "lm", 
+                color = "red", 
+                se = TRUE, 
+                fill = "lightgreen") + 
+    labs(title = outcome, 
+         x = "Years of Education", 
+         y = "Error Frequency") + 
+    theme_classic() + 
+    theme(plot.title = element_text( 
+      size = 9, face = "bold")) 
+  })
+
+edu_grid <- wrap_plots(edu_plots, ncol = 4) 
+edu_grid + plot_annotation( 
+  title = "Education as Predictor of Neuropsychological Errors", 
+  theme = theme(plot.title = element_text( 
+    face = "bold", size = 12)))
+
+ggsave("Education_scatter_plots.tiff", 
+       width = 14, height = 8, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+
+# Visualization 4 — Boxplots for Categorical Predictors
+# Sex vs each outcome 
+sex_plots <- lapply(outcomes, function(outcome) { 
+  ggplot(New_Edata, 
+         aes(x = "sex", 
+             y = outcome, 
+             fill = "sex")) + 
+    geom_boxplot(alpha = 0.7, 
+                 outlier.shape = 21) + 
+    geom_jitter(width = 0.15, 
+                alpha = 0.3, 
+                size = 1.5) + 
+    scale_fill_manual( 
+      values = c("salmon", "steelblue")) + 
+    labs(title = outcome, 
+         x = "Sex", 
+         y = "Error Frequency") + 
+    theme_classic() + 
+    theme( 
+      legend.position = "none", 
+      plot.title = element_text( 
+        size = 9, face = "bold")) 
+  }) 
+sex_grid <- wrap_plots(sex_plots, ncol = 4) 
+sex_grid + plot_annotation( 
+  title = "Sex Differences in Neuropsychological Errors", 
+  theme = theme(plot.title = element_text( 
+    face = "bold", size = 12))) 
+ggsave("Sex_boxplots.tiff", 
+       width = 14, height = 8, 
+       dpi = 300, units = "in", 
+       compression = "lzw")
+
+
+
+
+```
+```{r}
+
+# Recode sex variable from 0/1 to Monolingual/multilingual
+New_Edata1 <- New_Edata2 %>%
+  mutate(sex = case_when(
+    sex == 1 ~ "Male",
+    sex == 2 ~ "Female",
+    TRUE ~ NA_character_
+  ))
+
+# Verify recoding worked
+table(New_Edata1$sex_label)
+
+
+
+# Change sex to factor(sex) inside your aes() mapping
+make_my_plot <- function(outcome_column, outcome_label) {
+  ggplot(New_Edata1, aes(x = age, y = .data[[outcome_column]], color = factor(sex), fill = factor(sex))) +
+    geom_point(alpha = 0.5, size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+    labs(
+      x = "Age (Years)",
+      y = outcome_label,
+      color = "Sex",    # Renames your legend title cleanly
+      fill = "sex"
+    ) +
+    theme_classic() +
+    scale_color_brewer(palette = "Set1") +
+    scale_fill_brewer(palette = "Set1")
+}
+
+
+New_Edata1$sex = as.factor(New_Edata1$sex)
+
+# Convert 1 and 2 into clear categorical labels
+New_Edata1 <- New_Edata1 %>%
+  mutate(sex_label = case_when(
+    sex == 1 ~ "Male",
+    sex == 2 ~ "Female",
+    .default = as.character(sex)
+  ))
+
+
+
+# AGE AND SEX FOR ALL OUTCOME
+# 1. Generate the scatter plot with regression lines
+plot_age_sex <- ggplot(New_Edata1, aes(x = age, y = WL_immediate_recall_repetition_error, color = sex, fill = sex)) +
+  # Add raw data points (alpha makes them slightly transparent to handle overlapping)
+  geom_point(alpha = 0.5, size = 2) +
+ 
+  # Add separate linear regression lines with 95% Confidence Interval ribbons
+  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+ 
+  # Clean, publication-standard labels
+  labs(
+    x = "Age (Years)",
+    y = "WL Immediate Recall Repetition Error",
+    title = "Influence of Age and Sex on Word List Repetition Errors",
+    color = "Sex",
+    fill = "Sex"
+  ) +
+ 
+  # Use a clean, classic academic style
+  theme_classic(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.text = element_text(color = "black"),
+    legend.position = "bottom"
+  ) +
+ 
+  # Colorblind-friendly APA palette
+  scale_color_brewer(palette = "Set1") +
+  scale_fill_brewer(palette = "Set1")
+
+# 2. View the plot
+plot_age_sex
+
+
+# Define a reusable plotting function
+make_my_plot <- function(outcome_column, outcome_label) {
+  ggplot(New_Edata1, aes(x = age, y = .data[[outcome_column]], color = sex, fill = sex)) +
+    geom_point(alpha = 0.5, size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+    labs(x = "Age (Years)", y = outcome_label, color = "Sex", fill = "Sex") +
+    theme_classic(base_size = 12) +
+    theme(axis.text = element_text(color = "black"), legend.position = "bottom") +
+    scale_color_brewer(palette = "Set1") +
+    scale_fill_brewer(palette = "Set1")
+}
+
+
+# Now you can instantly generate any plot by calling the function!
+plot1 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL Immediate Recall Intrusion Error")
+plot2 <- make_my_plot("Animal_fluency_repetition_error", "Animal Fluency Repetition Error")
+plot3 <- make_my_plot("WL_immediate_recall_repetition_error", "WL immediate recall repetition error")
+plot4 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL immediate recall intrusion error")
+plot5 <- make_my_plot("WL_delayed_recall_repetition_error", "WL delayed recall repetition error")
+plot6 <- make_my_plot("WL_delayed_recall_intrusion_error", "WL delayed recall intrusion error")
+plot7 <- make_my_plot("Animal_fluency_repetition_error", "Animal fluency repetition error")
+plot8 <- make_my_plot("Animal_fluency_rule_violation_error", "Animal fluency rule violation error")
+plot9 <- make_my_plot("Vegetable_fluency_repetition_error", "Vegetable fluency repetition error")
+plot10 <- make_my_plot("Vegetables_fluency_rule_violations", "Vegetables fluency rule violations")
+
+# Just type the name to view it
+plot1
+plot2
+plot7
+
+library(patchwork)
+combine_grid <- (plot3 + plot4) / (plot5 + plot6)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel01 <- (plot3 + plot4) / (plot5 + plot6) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel01
+
+# Assuming 'final_panel01' is the name of your combined 4-plot grid
+ggsave(
+  filename = "final_panel01.png",
+  plot = final_panel,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+# FIGURE2
+combine_grid <- (plot7 + plot8) / (plot9 + plot10)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel02 <- (plot7 + plot8) / (plot9 + plot10) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel02
+
+# Assuming 'final_panel02' is the name of your combined 4-plot grid
+ggsave(
+  filename = "final_Panel02.png",
+  plot = final_panel02,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+
+
+combine_grid <- (plot3 + plot4) / (plot5 + plot6) / (plot7 + plot8) / (plot9 + plot10)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel2_all <- (plot3 + plot4) / (plot5 + plot6) / (plot7 + plot8) / (plot9 + plot10) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel2_all
+
+# Assuming 'final_panel2_all' (Figure1&2) is the name of your combined 4-plot grid
+ggsave(
+  filename = "Figure1&2_final_Panel2.png",
+  plot = final_panel2,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+
+
+# EDUCATION,AND SEX FOR ALL OUTCOME
+# 1. Generate the scatter plot with regression lines
+plot_education_sex <- ggplot(New_Edata1, aes(x = years_education, y = WL_immediate_recall_repetition_error, color = sex, fill = sex)) +
+  # Add raw data points (alpha makes them slightly transparent to handle overlapping)
+  geom_point(alpha = 0.5, size = 2) +
+ 
+  # Add separate linear regression lines with 95% Confidence Interval ribbons
+  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+ 
+  # Clean, publication-standard labels
+  labs(
+    x = "Years of Education)",
+    y = "WL Immediate Recall Repetition Error",
+    title = "Influence of education and Sex on Word List Repetition Errors",
+    color = "Sex",
+    fill = "Sex"
+  ) +
+ 
+  # Use a clean, classic academic style
+  theme_classic(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.text = element_text(color = "black"),
+    legend.position = "bottom"
+  ) +
+ 
+  # Colorblind-friendly APA palette
+  scale_color_brewer(palette = "Set1") +
+  scale_fill_brewer(palette = "Set1")
+
+# 2. View the plot
+plot_education_sex
+
+
+# Define a reusable plotting function
+make_my_plot <- function(outcome_column, outcome_label) {
+  ggplot(New_Edata1, aes(x = years_education, y = .data[[outcome_column]], color = sex, fill = sex)) +
+    geom_point(alpha = 0.5, size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+    labs(x = "Years of Education", y = outcome_label, color = "Sex", fill = "Sex") +
+    theme_classic(base_size = 12) +
+    theme(axis.text = element_text(color = "black"), legend.position = "bottom") +
+    scale_color_brewer(palette = "Set1") +
+    scale_fill_brewer(palette = "Set1")
+}
+
+# Now you can instantly generate any plot by calling the function!
+plot11 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL Immediate Recall Intrusion Error")
+plot12 <- make_my_plot("Animal_fluency_repetition_error", "Animal Fluency Repetition Error")
+plot13 <- make_my_plot("WL_immediate_recall_repetition_error", "WL immediate recall repetition error")
+plot14 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL immediate recall intrusion error")
+plot15 <- make_my_plot("WL_delayed_recall_repetition_error", "WL delayed recall repetition error")
+plot16 <- make_my_plot("WL_delayed_recall_intrusion_error", "WL delayed recall intrusion error")
+plot17 <- make_my_plot("Animal_fluency_repetition_error", "Animal fluency repetition error")
+plot18 <- make_my_plot("Animal_fluency_rule_violation_error", "Animal fluency rule violation error")
+plot19 <- make_my_plot("Vegetable_fluency_repetition_error", "Vegetable fluency repetition error")
+plot20 <- make_my_plot("Vegetables_fluency_rule_violations", "Vegetables fluency rule violations")
+
+
+# Just type the name to view it
+plot11
+plot12
+
+# FIGURE 3
+library(patchwork)
+combine_grid <- (plot13 + plot14) / (plot15 + plot16)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel03 <- (plot13 + plot14) / (plot15 + plot16) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel03
+
+# Assuming 'final_panel03' is the name of your combined 4-plot grid
+ggsave(
+  filename = "Final_Panel03.png",
+  plot = final_panel03,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+# saving as tiff
+ggsave(
+  filename = "Figure3_Final_Panel3.tiff",
+  plot = final_panel,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+FIGURE4
+
+# FIGURE 4
+combine_grid <- (plot17 + plot18) / (plot19 + plot20)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel04 <- (plot17 + plot18) / (plot19 + plot20) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel04
+
+# Assuming 'final_panel4' is the name of your combined 4-plot grid
+ggsave(
+  filename = "Final_Panel04.png",
+  plot = final_panel04,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+# saving as tiff
+ggsave(
+  filename = "Figure4T_Final_Panel4.tiff",
+  plot = final_panel,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+
+
+# Recode sex variable from 0/1 to Monolingual/multilingual
+New_Edata1 <- New_Edata2 %>%
+  mutate(multilingual_label = case_when(
+    multilingual == 0 ~ "Monolingualism",
+    multilingual == 1 ~ "Multilingualism",
+    TRUE ~ NA_character_
+  ))
+
+# Verify recoding worked
+table(New_Edata1$multilingual_label)
+
+
+
+# Change multilingual to factor(sex) inside your aes() mapping
+make_my_plot <- function(outcome_column, outcome_label) {
+  ggplot(New_Edata1, aes(x = age, y = .data[[outcome_column]], color = factor(multilingual), fill = factor(multilingual))) +
+    geom_point(alpha = 0.5, size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+    labs(
+      x = "Age (Years)",
+      y = outcome_label,
+      color = "Sex",    # Renames your legend title cleanly
+      fill = "multilingual"
+    ) +
+    theme_classic() +
+    scale_color_brewer(palette = "Set1") +
+    scale_fill_brewer(palette = "Set1")
+}
+
+
+
+# Convert 0 and 1 into clear categorical labels
+New_Edata1 <- New_Edata1 %>%
+  mutate(multilingual = case_match(multilingual,
+    0 ~ "monolingualism",
+    1 ~ "multlingualism",
+    .default = as.character(multilingual)
+  ))
+
+
+# AGE, MULTILINGUAL AND ALL OUTCOME (FIGURE 5 AND 6)
+# 1. Generate the scatter plot with regression lines
+plot_age_multilingual <- ggplot(New_Edata1, aes(x = age, y = WL_immediate_recall_repetition_error, color = multilingual, fill = multilingual)) +
+  # Add raw data points (alpha makes them slightly transparent to handle overlapping)
+  geom_point(alpha = 0.5, size = 2) +
+ 
+  # Add separate linear regression lines with 95% Confidence Interval ribbons
+  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+ 
+  # Clean, publication-standard labels
+  labs(
+    x = "Age (Years)",
+    y = "WL Immediate Recall Repetition Error",
+    title = "Influence of Age and multilingual on Word List Repetition Errors",
+    color = "multilingual",
+    fill = "multilingual"
+  ) +
+ 
+  # Use a clean, classic academic style
+  theme_classic(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.text = element_text(color = "black"),
+    legend.position = "bottom"
+  ) +
+ 
+  # Colorblind-friendly APA palette
+  scale_color_brewer(palette = "Set1") +
+  scale_fill_brewer(palette = "Set1")
+
+# 2. View the plot
+plot_age_multilingual
+
+
+# Define a reusable plotting function
+make_my_plot <- function(outcome_column, outcome_label) {
+  ggplot(New_Edata1, aes(x = age, y = .data[[outcome_column]], color = multilingual, fill = multilingual)) +
+    geom_point(alpha = 0.5, size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+    labs(x = "Age (Years)", y = outcome_label, color = "multilingual", fill = "multilingual") +
+    theme_classic(base_size = 12) +
+    theme(axis.text = element_text(color = "black"), legend.position = "bottom") +
+    scale_color_brewer(palette = "Set1") +
+    scale_fill_brewer(palette = "Set1")
+}
+
+
+# Now you can instantly generate any plot by calling the function!
+plot21 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL Immediate Recall Intrusion Error")
+plot22 <- make_my_plot("Animal_fluency_repetition_error", "Animal Fluency Repetition Error")
+plot23 <- make_my_plot("WL_immediate_recall_repetition_error", "WL immediate recall repetition error")
+plot24 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL immediate recall intrusion error")
+plot25 <- make_my_plot("WL_delayed_recall_repetition_error", "WL delayed recall repetition error")
+plot26 <- make_my_plot("WL_delayed_recall_intrusion_error", "WL delayed recall intrusion error")
+plot27 <- make_my_plot("Animal_fluency_repetition_error", "Animal fluency repetition error")
+plot28 <- make_my_plot("Animal_fluency_rule_violation_error", "Animal fluency rule violation error")
+plot29 <- make_my_plot("Vegetable_fluency_repetition_error", "Vegetable fluency repetition error")
+plot30 <- make_my_plot("Vegetables_fluency_rule_violations", "Vegetables fluency rule violations")
+
+# Just type the name to view it
+plot21
+plot22
+
+library(patchwork)
+combine_grid <- (plot23 + plot24) / (plot25 + plot26)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel05 <- (plot23 + plot24) / (plot25 + plot26) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel05
+
+# Assuming 'final_panel05' is the name of your combined 4-plot grid
+ggsave(
+  filename = "final_Panel05.png",
+  plot = final_panel05,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+ggsave(
+  filename = "Figure5T_final_Panel.tiff",
+  plot = final_panel,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+# FIGURE6
+combine_grid <- (plot27 + plot28) / (plot29 + plot30)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel06 <- (plot27 + plot28) / (plot29 + plot30) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel06
+
+# Assuming 'final_panel06' is the name of your combined 4-plot grid
+ggsave(
+  filename = "final_Panel06.png",
+  plot = final_panel06,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+ggsave(
+  filename = "Figure6_final_Panel6.tiff",
+  plot = final_panel6,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+
+# EDUCATION, MULTILINGUAL AND ALL OUTCOME (FIGURE 7 AND 8)
+# 1. Generate the scatter plot with regression lines
+plot_education_multilingual <- ggplot(New_Edata1, aes(x = years_education, y = WL_immediate_recall_repetition_error, color = multilingual, fill = multilingual)) +
+  # Add raw data points (alpha makes them slightly transparent to handle overlapping)
+  geom_point(alpha = 0.5, size = 2) +
+ 
+  # Add separate linear regression lines with 95% Confidence Interval ribbons
+  geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+ 
+  # Clean, publication-standard labels
+  labs(
+    x = "Years of Education",
+    y = "WL Immediate Recall Repetition Error",
+    title = "Influence of education and multilingual on Word List Immediate Recall repetition errors",
+    color = "multilingual",
+    fill = "multilingual"
+  ) +
+ 
+  # Use a clean, classic academic style
+  theme_classic(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.text = element_text(color = "black"),
+    legend.position = "bottom"
+  ) +
+ 
+  # Colorblind-friendly APA palette
+  scale_color_brewer(palette = "Set1") +
+  scale_fill_brewer(palette = "Set1")
+
+# 2. View the plot
+plot_education_multilingual
+
+
+# Define a reusable plotting function
+make_my_plot <- function(outcome_column, outcome_label) {
+  ggplot(New_Edata1, aes(x = years_education, y = .data[[outcome_column]], color = multilingual, fill = multilingual)) +
+    geom_point(alpha = 0.5, size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = TRUE, linewidth = 1) +
+    labs(x = "Years of Education", y = outcome_label, color = "multilingual", fill = "multilingual") +
+    theme_classic(base_size = 12) +
+    theme(axis.text = element_text(color = "black"), legend.position = "bottom") +
+    scale_color_brewer(palette = "Set1") +
+    scale_fill_brewer(palette = "Set1")
+}
+
+# Now you can instantly generate any plot by calling the function!
+plot31 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL Immediate Recall Intrusion Error")
+plot32 <- make_my_plot("Animal_fluency_repetition_error", "Animal Fluency Repetition Error")
+plot33 <- make_my_plot("WL_immediate_recall_repetition_error", "WL immediate recall repetition error")
+plot34 <- make_my_plot("WL_immediate_recall_intrusion_error", "WL immediate recall intrusion error")
+plot35 <- make_my_plot("WL_delayed_recall_repetition_error", "WL delayed recall repetition error")
+plot36 <- make_my_plot("WL_delayed_recall_intrusion_error", "WL delayed recall intrusion error")
+plot37 <- make_my_plot("Animal_fluency_repetition_error", "Animal fluency repetition error")
+plot38 <- make_my_plot("Animal_fluency_rule_violation_error", "Animal fluency rule violation error")
+plot39 <- make_my_plot("Vegetable_fluency_repetition_error", "Vegetable fluency repetition error")
+plot40 <- make_my_plot("Vegetables_fluency_rule_violations", "Vegetables fluency rule violations")
+
+# Just type the name to view it
+plot31
+plot32
+
+library(patchwork)
+combine_grid <- (plot33 + plot34) / (plot35 + plot36)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel7 <- (plot33 + plot34) / (plot35 + plot36) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel7
+
+# Assuming 'final_panel7' is the name of your combined 4-plot grid
+ggsave(
+  filename = "Figure7_final_Panel7.png",
+  plot = final_panel,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+ggsave(
+  filename = "Figure7T_final_Panel7.tiff",
+  plot = final_panel7,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+# FIGURE8
+combine_grid <- (plot37 + plot38) / (plot39 + plot40)
+combine_grid
+
+# Combine plots, make a 2x2 grid, and collect the duplicate legends into one!
+final_panel8 <- (plot37 + plot38) / (plot39 + plot40) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+
+# publication-ready grid
+final_panel8
+
+# Assuming 'final_panel8' is the name of your combined 4-plot grid
+ggsave(
+  filename = "Figure8_final_Panel8.png",
+  plot = final_panel8,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+ggsave(
+  filename = "Figure8T_final_Panel8.tiff",
+  plot = final_panel8,
+  width = 10,           # Dimensions in inches (wider for side-by-side plots)
+  height = 8,           # Taller for stacked rows
+  dpi = 300,            # 300 DPI is the standard high-resolution requirement for journals
+  units = "in"
+)
+
+
+```
+
+```{r}
+colnames(New_Edata1)
+view(New_Edata1)
+# Sum of each repetition/intrusion column across all participants
+colSums(New_Edata1[, c("WL_immediate_recall_repetition_error",
+                       "WL_immediate_recall_intrusion_error",
+                       "WL_delayed_recall_repetition_error",
+                       "WL_delayed_recall_intrusion_error",
+                       "Animal_fluency_repetition_error",
+                       "Animal_fluency_rule_violation_error",
+                       "Vegetable_fluency_repetition_error",
+                       "Vegetables_fluency_rule_violations")],
+        na.rm = TRUE)
+
+
+library(dplyr)
+
+# Total repetitions across all tasks (Word List, Delayed,
+# Animals, Vegetables)
+total_repetitions <- sum(
+  New_Edata$WL_repetitions,
+  New_Edata$Delayed_repetitions,
+  New_Edata$Animals_repetitions,
+  New_Edata$Veg_repetitions,
+  na.rm = TRUE
+)
+
+# Total intrusions across all tasks
+total_intrusions <- sum(
+  New_Edata$WL_intrusions,
+  New_Edata$Delayed_intrusions,
+  na.rm = TRUE
+)
+
+# Print results
+cat("Total repetitions across all tasks:",
+    total_repetitions, "\n")
+cat("Total intrusions across all tasks:",
+    total_intrusions, "\n")
+ summary(New_Edata1$WL_immediate_recall_intrusion_error)
+ 
+ 
+ # Count how many people have 0 errors in Immediate Recall Repetition
+sum(New_Edata1$WL_immediate_recall_repetition_error == 0, na.rm = TRUE)
+sum(New_Edata1$WL_immediate_recall_intrusion_error == 0, na.rm = TRUE)
+sum(New_Edata1$WL_delayed_recall_repetition_error == 0, na.rm = TRUE)
+sum(New_Edata1$WL_delayed_recall_intrusion_error == 0, na.rm = TRUE)
+sum(New_Edata1$Animal_fluency_repetition_error == 0, na.rm = TRUE)
+sum(New_Edata1$Animal_fluency_rule_violation_error == 0, na.rm = TRUE)
+sum(New_Edata1$Vegetable_fluency_repetition_error == 0, na.rm = TRUE)
+sum(New_Edata1$Vegetables_fluency_rule_violations == 0, na.rm = TRUE)
+ 
+ 
+```
+
+
+```{r}
+# importing data
+New_data <- read.csv("C:/Users/HP/Desktop/Ethiopia_dataset/New_data.csv")
+View(New_data)
+
+# Install required packages
+install.packages(c("dplyr", "broom", "ggplot2",
+                   "tidyr", "patchwork", 
+                   "flextable", "officer",
+                   "ggpubr", "RColorBrewer"))
+
+# Load packages
+library(dplyr)
+library(broom)
+library(ggplot2)
+library(tidyr)
+library(patchwork)
+library(flextable)
+library(ggpubr)
+library(officer)
+library(RColorBrewer)
+
+# Inspect your data
+str(New_data)
+colnames(New_data)
+head(New_data)
+
+# Ensure correct variable types
+New_data$sex <- as.factor(New_data$sex)
+New_data$multilingual <- as.factor(
+  New_data$multilingual)
+New_data$age <- as.numeric(New_data$age)
+New_data$years_of_education <- as.numeric(
+  New_data$years_of_education)
+
+
+# Define all outcome variables
+outcomes <- c(
+  "total_repetitions",
+  "total_intrusions",
+  "delayed_repetitions",
+  "delayed_intrusions",
+  "animals_repetitions",
+  "animals_rule_violations",
+  "vegetables_repetitions",
+  "vegetables_rule_violations"
+)
+
+# Define predictors
+predictors_formula <- "age + years_of_education + 
+                       sex + multilingual"
+
+# Run all models simultaneously
+# Store results in a list
+models <- lapply(outcomes, function(outcome) {
+  formula <- as.formula(
+    paste(outcome, "~", predictors_formula))
+  lm(formula, data = New_data)
+})
+
+names(models) <- outcomes
+
+# Verify all models ran
+lapply(models, summary)
+
+
+# Extract unstandardized B coefficients
+# and p-values for all models
+all_results <- bind_rows(
+  lapply(names(models), function(outcome) {
+    tidy(models[[outcome]], 
+         conf.int = TRUE) %>%
+      filter(term != "(Intercept)") %>%
+      mutate(
+        outcome = outcome,
+        B = round(estimate, 3),
+        SE = round(std.error, 3),
+        P = round(p.value, 3),
+        sig = case_when(
+          p.value < 0.001 ~ "***",
+          p.value < 0.01  ~ "**",
+          p.value < 0.05  ~ "*",
+          TRUE            ~ ""
+        )
+      ) %>%
+      select(outcome, term, B, SE, 
+             conf.low, conf.high, P, sig)
+  })
+)
+
+print(all_results)
+
+
+# Reshape to wide format
+# Each outcome becomes a column pair (B, P)
+table_wide <- all_results %>%
+  mutate(BP = paste0(B, " (", P, ")", sig)) %>%
+  select(outcome, term, BP) %>%
+  pivot_wider(names_from = outcome,
+              values_from = BP)
+
+# Clean up predictor names for table
+table_wide$term <- recode(table_wide$term,
+  "age" = "Age",
+  "years_of_education" = "Years of Education",
+  "sexMale" = "Sex (Male vs Female)",
+  "multilingual1" = "Multilingualism 
+                     (Yes vs No)"
+)
+
+print(table_wide)
+
+# Export as CSV
+write.csv(table_wide,
+          "Regression_Table.csv",
+          row.names = FALSE)
+
+# Create formatted flextable for Word
+ft <- flextable(table_wide) %>%
+  bold(part = "header") %>%
+  fontsize(size = 9, part = "all") %>%
+  theme_vanilla() %>%
+  autofit()
+
+library(officer)
+
+# Save as Word document
+library(officer)
+doc <- read_docx() %>%
+  body_add_flextable(ft)
+print(doc, target = "Regression_Table.docx")
+
+cat("Table saved successfully\n")
+
+
+colnames(all_results)
+
+# Prepare data for forest plot
+forest_data <- all_results %>%
+  mutate(
+    # Clean outcome names for display
+    outcome_label = recode(outcome,
+      "total_repetitions" = 
+        "WL Total\nRepetitions",
+      "total_intrusions" = 
+        "WL Total\nIntrusions",
+      "delayed_repetitions" = 
+        "Delayed\nRepetitions",
+      "delayed_intrusions" = 
+        "Delayed\nIntrusions",
+      "animals_repetitions" = 
+        "Animals\nRepetitions",
+      "animals_rule_violations" = 
+        "Animals Rule\nViolations",
+      "vegetables_repetitions" = 
+        "Vegetables\nRepetitions",
+      "vegetables_rule_violations" = 
+        "Vegetables Rule\nViolations"
+    ),
+    # Clean predictor names
+    term_label = recode(term,
+      "age" = "Age",
+      "years_of_education" = "Education",
+      "sexMale" = "Sex (Male)",
+      "multilingual1" = "Multilingual"
+    ),
+    # Flag significant results
+    significant = P < 0.05
+  )
+
+# Create forest plot
+forest_plot <- ggplot(forest_data,
+  aes(x = B,
+      y = term_label,
+      color = significant,
+      shape = significant)) +
+  
+  geom_point(size = 3) +
+  
+  geom_errorbar(
+    aes(xmin = conf.low,
+        xmax = conf.high),
+    height = 0.25,
+    linewidth = 0.7) +
+  
+  geom_vline(xintercept = 0,
+             linetype = "dashed",
+             color = "red",
+             linewidth = 0.8) +
+  
+  facet_wrap(~ outcome_label,
+             ncol = 4,
+             scales = "free_x") +
+  
+  scale_color_manual(
+    values = c("gray60", "steelblue"),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  scale_shape_manual(
+    values = c(16, 17),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  labs(
+    title = "Demographic Predictors of 
+             Neuropsychological Test Errors",
+    subtitle = "Unstandardized Beta Coefficients 
+                with 95% Confidence Intervals",
+    x = "Unstandardized Beta Coefficient (B)",
+    y = "Demographic Predictor"
+  ) +
+  
+  theme_classic() +
+  theme(
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 8),
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9, color = "gray40"),
+    axis.text = element_text(size = 9),
+    legend.position = "bottom"
+  )
+
+print(forest_plot)
+
+ggsave("Forest_plot_all_outcomes1.tiff",
+       plot = forest_plot,
+       width = 14, height = 8,
+       dpi = 300, units = "in",
+       compression = "lzw")
+
+
+
+# Extract only significant results
+significant_pairs <- all_results %>%
+  filter(P < 0.05) %>%
+  select(outcome, term, B, P, sig)
+
+print(significant_pairs)
+cat("\nNumber of significant associations:",
+    nrow(significant_pairs), "\n")
+
+
+# Create scatter plots only for 
+# significant predictor-outcome pairs
+
+scatter_plots <- list()
+
+for (i in 1:nrow(significant_pairs))
+  
+  pred <- significant_pairs$term[i]
+  out <- significant_pairs$outcome[i]
+  b_val <- significant_pairs$B[i]
+  p_val <- significant_pairs$P[i]
+  sig_label <- significant_pairs$sig[i]
+  
+  # Clean labels
+  pred_label <- recode(pred,
+    "age" = "Age (years)",
+    "years_of_education" = 
+      "Years of Education",
+    "sexMale" = "Sex",
+    "multilingual1" = "Multilingualism"
+  )
+  
+  out_label <- recode(out,
+    "total_repetitions" = 
+      "WL Total Repetitions",
+    "total_intrusions" = 
+      "WL Total Intrusions",
+    "delayed_repetitions" = 
+      "Delayed Repetitions",
+    "delayed_intrusions" = 
+      "Delayed Intrusions",
+    "animals_repetitions" = 
+      "Animals Repetitions",
+    "animals_rule_violations" = 
+      "Animals Rule Violations",
+    "vegetables_repetitions" = 
+      "Vegetables Repetitions",
+    "vegetables_rule_violations" = 
+      "Vegetables Rule Violations"
+  )
+  
+  # Annotation label
+  ann_label <- paste0(
+    "B = ", b_val,
+    "\np = ", p_val, sig_label)
+  
+  # Check if predictor is continuous
+  # or categorical
+  if (pred %in% c("age", 
+                   "years_of_education")) {
+    
+    # Scatter plot for continuous predictors
+    p <- ggplot(New_data,
+      aes(x = .data[[pred]], y = .data[[out]])) +
+      geom_point(alpha = 0.5,
+                 color = "steelblue",
+                 size = 2) +
+      geom_smooth(method = "lm",
+                  color = "red",
+                  se = TRUE,
+                  fill = "pink",
+                  alpha = 0.2) +
+      annotate("text",
+               x = Inf, y = Inf,
+               label = ann_label,
+               hjust = 1.1, vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      labs(title = paste(pred_label,
+                         "vs", out_label),
+           x = pred_label,
+           y = out_label) +
+      theme_classic() +
+      theme(
+        plot.title = element_text(
+          face = "bold", size = 9)
+      )
+    
+  } else {
+    
+    # Boxplot for categorical predictors
+    p <- ggplot(New_data,
+      aes_string(x = pred, y = out,
+                 fill = pred)) +
+      geom_boxplot(alpha = 0.7,
+                   outlier.shape = 21) +
+      geom_jitter(width = 0.15,
+                  alpha = 0.3,
+                  size = 1.5) +
+      scale_fill_manual(
+        values = c("salmon", 
+                   "steelblue",
+                   "lightgreen",
+                   "gold")) +
+      annotate("text",
+               x = Inf, y = Inf,
+               label = ann_label,
+               hjust = 1.1, vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      labs(title = paste(pred_label,
+                         "vs", out_label),
+           x = pred_label,
+           y = out_label) +
+      theme_classic() +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(
+          face = "bold", size = 9)
+      )
+  }
+  
+  scatter_plots[[i]] <- p
+
+
+# Arrange all significant scatter plots
+if (length(scatter_plots) > 0) {
+  
+  n_plots <- length(scatter_plots)
+  n_cols <- min(3, n_plots)
+  
+  combined_scatter <- wrap_plots(
+    scatter_plots, 
+    ncol = n_cols)
+  
+  combined_scatter_final <- 
+    combined_scatter +
+    plot_annotation(
+      title = "Significant Associations 
+               Between Demographics and 
+               Cognitive Test Errors",
+      subtitle = paste0(
+        n_plots, 
+        " significant predictor-outcome 
+        pairs (p < 0.05)"),
+      theme = theme(
+        plot.title = element_text(
+          face = "bold", size = 12),
+        plot.subtitle = element_text(
+          size = 10, color = "gray40")
+      )
+    )
+  
+  print(combined_scatter_final)
+  
+  ggsave(
+    "Significant_scatter_plots2.tiff",
+    plot = combined_scatter_final,
+    width = 14, height = 10,
+    dpi = 300, units = "in",
+    compression = "lzw")
+  
+  cat("Scatter plots saved successfully\n")
+  
+} else {
+  cat("No significant associations found\n")
+}
+
+```
+
+```{r}
+# Create scatter plots only for 
+# significant predictor-outcome pairs
+
+scatter_plots <- list()
+
+for (i in 1:nrow(significant_pairs)) {
+  
+  pred <- significant_pairs$term[i]
+  out <- significant_pairs$outcome[i]
+  b_val <- significant_pairs$B[i]
+  p_val <- significant_pairs$P[i]
+  sig_label <- significant_pairs$sig[i]
+  
+  # Clean labels
+  pred_label <- recode(pred,
+    "age" = "Age (years)",
+    "years_of_education" = 
+      "Years of Education",
+    "sexMale" = "Sex",
+    "multilingual1" = "Multilingualism"
+  )
+  
+  out_label <- recode(out,
+    "total_repetitions" = 
+      "WL Total Repetitions",
+    "total_intrusions" = 
+      "WL Total Intrusions",
+    "delayed_repetitions" = 
+      "Delayed Repetitions",
+    "delayed_intrusions" = 
+      "Delayed Intrusions",
+    "animals_repetitions" = 
+      "Animals Repetitions",
+    "animals_rule_violations" = 
+      "Animals Rule Violations",
+    "vegetables_repetitions" = 
+      "Vegetables Repetitions",
+    "vegetables_rule_violations" = 
+      "Vegetables Rule Violations"
+  )
+  
+  # Annotation label
+  ann_label <- paste0(
+    "B = ", b_val,
+    "\np = ", p_val, sig_label)
+  
+  # Check if predictor is continuous
+  # or categorical
+  if (pred %in% c("age", 
+                   "years_of_education")) {
+    
+    # Scatter plot for continuous predictors
+    p <- ggplot(New_data,
+      aes_string(x = pred, y = out)) +
+      geom_point(alpha = 0.5,
+                 color = "steelblue",
+                 size = 2) +
+      geom_smooth(method = "lm",
+                  color = "red",
+                  se = TRUE,
+                  fill = "pink",
+                  alpha = 0.2) +
+      annotate("text",
+               x = Inf, y = Inf,
+               label = ann_label,
+               hjust = 1.1, vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      labs(title = paste(pred_label,
+                         "vs", out_label),
+           x = pred_label,
+           y = out_label) +
+      theme_classic() +
+      theme(
+        plot.title = element_text(
+          face = "bold", size = 9)
+      )
+    
+  } else {
+    
+    # Boxplot for categorical predictors
+    p <- ggplot(New_data,
+      aes_string(x = pred, y = out,
+                 fill = pred)) +
+      geom_boxplot(alpha = 0.7,
+                   outlier.shape = 21) +
+      geom_jitter(width = 0.15,
+                  alpha = 0.3,
+                  size = 1.5) +
+      scale_fill_manual(
+        values = c("salmon", 
+                   "steelblue",
+                   "lightgreen",
+                   "gold")) +
+      annotate("text",
+               x = Inf, y = Inf,
+               label = ann_label,
+               hjust = 1.1, vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      labs(title = paste(pred_label,
+                         "vs", out_label),
+           x = pred_label,
+           y = out_label) +
+      theme_classic() +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(
+          face = "bold", size = 9)
+      )
+  }
+  
+  scatter_plots[[i]] <- p
+}
+
+# Arrange all significant scatter plots
+if (length(scatter_plots) > 0) {
+  
+  n_plots <- length(scatter_plots)
+  n_cols <- min(3, n_plots)
+  
+  combined_scatter <- wrap_plots(
+    scatter_plots, 
+    ncol = n_cols)
+  
+  combined_scatter_final <- 
+    combined_scatter +
+    plot_annotation(
+      title = "Significant Associations 
+               Between Demographics and 
+               Cognitive Test Errors",
+      subtitle = paste0(
+        n_plots, 
+        " significant predictor-outcome 
+        pairs (p < 0.05)"),
+      theme = theme(
+        plot.title = element_text(
+          face = "bold", size = 12),
+        plot.subtitle = element_text(
+          size = 10, color = "gray40")
+      )
+    )
+  
+  print(combined_scatter_final)
+  
+  ggsave(
+    "Significant_scatter_plots5.tiff",
+    plot = combined_scatter_final,
+    width = 14, height = 10,
+    dpi = 300, units = "in",
+    compression = "lzw")
+  
+  cat("Scatter plots saved successfully\n")
+  
+} else {
+  cat("No significant associations found\n")
+
+
+
+```
+```{r}
+
+```
+
+
+```{r}
+
+# Annotation label
+  ann_label <- paste0(
+    "B = ", b_val,
+    "\np = ", p_val, sig_label)
+  
+  # Check if predictor is continuous or categorical
+  if (pred %in% c("age", "years_of_education", "years_education")) {
+    
+    # Scatter plot for continuous predictors
+    p <- ggplot(New_data,
+      aes(x = .data[[pred]], y = .data[[out]])) +
+      geom_point(alpha = 0.5,
+                 color = "steelblue",
+                 size = 2) +
+      geom_smooth(method = "lm",
+                  color = "red",
+                  se = TRUE,
+                  fill = "pink",
+                  alpha = 0.2) +
+      annotate("text",
+               x = Inf, y = Inf,
+               label = ann_label,
+               hjust = 1.1, vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      labs(title = paste(pred_label, "vs", out_label),
+           x = pred_label,
+           y = out_label) +
+      theme_classic() +
+      theme(
+        plot.title = element_text(face = "bold", size = 9)
+      )
+    
+  } else {
+    
+    # Boxplot for categorical predictors (Updated to .data[[...]] to fix aes_string)
+    p <- ggplot(New_data,
+      aes(x = .data[[pred]], y = .data[[out]], fill = .data[[pred]])) +
+      geom_boxplot(alpha = 0.7,
+                   outlier.shape = 21) +
+      geom_jitter(width = 0.15,
+                  alpha = 0.3,
+                  size = 1.5) +
+      scale_fill_manual(
+        values = c("salmon", 
+                   "steelblue",
+                   "lightgreen",
+                   "gold")) +
+      annotate("text",
+               x = Inf, y = Inf,
+               label = ann_label,
+               hjust = 1.1, vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      labs(title = paste(pred_label, "vs", out_label),
+           x = pred_label,
+           y = out_label) +
+      theme_classic() +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(face = "bold", size = 9)
+      )
+  }
+  
+  scatter_plots[[i]] <- p
+
+# Arrange all significant scatter plots
+if (length(scatter_plots) > 0) {
+  
+  n_plots <- length(scatter_plots)
+  n_cols <- min(3, n_plots)
+  
+  combined_scatter <- wrap_plots(
+    scatter_plots, 
+    ncol = n_cols)
+  
+  combined_scatter_final <- 
+    combined_scatter +
+    plot_annotation(
+      title = "Significant Associations Between Demographics and Cognitive Test Errors",
+      subtitle = paste0(
+        n_plots, 
+        " significant predictor-outcome pairs (p < 0.05)"),
+      theme = theme(
+        plot.title = element_text(face = "bold", size = 12),
+        plot.subtitle = element_text(size = 10, color = "gray40")
+      )
+    )
+}
+  print(combined_scatter_final)
+  
+    ggsave(
+    "Significant_scatter_plots.tiff",
+    plot = combined_scatter_final,
+    width = 14, height = 10,
+    dpi = 300, units = "in",
+    compression = "lzw")
+  
+    getwd()
+   
+    
+```
+
+```{r}
+# importing data
+New_data <- read.csv("C:/Users/HP/Desktop/Ethiopia_dataset/New_data.csv")
+View(New_data)
+
+# Install required packages
+install.packages(c("dplyr", "broom", "ggplot2",
+                   "tidyr", "purrr", "gridExtra",
+                   "ggpubr", "flextable",
+                   "officer", "patchwork"))
+
+# Load packages
+library(dplyr)
+library(broom)
+library(ggplot2)
+library(tidyr)
+library(purrr)
+library(gridExtra)
+library(ggpubr)
+library(flextable)
+library(patchwork)
+
+# Inspect your data
+str(New_data)
+colnames(New_data)
+summary(New_data)
+
+# Check for missing values
+colSums(is.na(New_data))
+
+
+# Ensure correct variable types
+New_data <- New_data %>%
+  mutate(
+    age = as.numeric(age),
+    years_education = as.numeric(years_of_education),
+    sex = as.factor(sex),
+    multilingual = as.factor(multilingual),
+    
+    # Outcome variables as numeric
+    total_repetitions = as.numeric(total_repetitions),
+    total_intrusions = as.numeric(total_intrusions),
+    delayed_repetitions = as.numeric(delayed_repetitions),
+    delayed_intrusions = as.numeric(delayed_intrusions),
+    animals_repetitions = as.numeric(animals_repetitions),
+    animals_rule_violations = as.numeric(
+      animals_rule_violations),
+    vegetables_repetitions = as.numeric(
+      vegetables_repetitions),
+    vegetables_rule_violations = as.numeric(
+      vegetables_rule_violations),
+    
+    # Reference correct scores as numeric
+    word_list_total_immediate_correct = as.numeric(
+      word_list_total_immediate_correct),
+    delayed_correct = as.numeric(delayed_correct),
+    animals_correct = as.numeric(animals_correct),
+    vegetables_correct = as.numeric(vegetables_correct)
+  )
+
+# Verify
+str(New_data)
+
+
+# Define outcome-reference pairs
+outcome_reference_pairs <- list(
+  list(outcome = "total_repetitions",
+       reference = "word_list_total_immediate_correct",
+       label = "WL Repetitions"),
+  list(outcome = "total_intrusions",
+       reference = "word_list_total_immediate_correct",
+       label = "WL Intrusions"),
+  list(outcome = "delayed_repetitions",
+       reference = "delayed_correct",
+       label = "Delayed Repetitions"),
+  list(outcome = "delayed_intrusions",
+       reference = "delayed_correct",
+       label = "Delayed Intrusions"),
+  list(outcome = "animals_repetitions",
+       reference = "animals_correct",
+       label = "Animals Repetitions"),
+  list(outcome = "animals_rule_violations",
+       reference = "animals_correct",
+       label = "Animals Rule Violations"),
+  list(outcome = "vegetables_repetitions",
+       reference = "vegetables_correct",
+       label = "Veg Repetitions"),
+  list(outcome = "vegetables_rule_violations",
+       reference = "vegetables_correct",
+       label = "Veg Rule Violations")
+)
+
+
+# Run all regression models
+all_models <- lapply(outcome_reference_pairs, 
+                     function(pair) {
+  
+  formula <- as.formula(paste(
+    pair$outcome, "~",
+    "age + sex + years_education +",
+    "multilingual +",
+    pair$reference
+  ))
+  
+  model <- lm(formula, data = New_data)
+  
+  # Extract tidy results
+  result <- tidy(model, conf.int = TRUE) %>%
+    filter(term != "(Intercept)") %>%
+    mutate(
+      outcome = pair$outcome,
+      outcome_label = pair$label,
+      reference = pair$reference
+    )
+  
+  return(result)
+})
+
+# Name the models
+names(all_models) <- sapply(
+  outcome_reference_pairs,
+  function(x) x$outcome)
+
+# Combine all results
+all_results <- bind_rows(all_models)
+
+# View results
+print(all_results)
+
+
+
+library(flextable)
+
+# Clean and format the results table
+regression_table <- all_results %>%
+  mutate(
+    # Round values
+    B = round(estimate, 3),
+    SE = round(std.error, 3),
+    P = case_when(
+      p.value < 0.001 ~ "<0.001",
+      p.value < 0.01 ~ paste0(
+        round(p.value, 3), "**"),
+      p.value < 0.05 ~ paste0(
+        round(p.value, 3), "*"),
+      TRUE ~ as.character(
+        round(p.value, 3))
+    ),
+    # Clean term names
+    Predictor = recode(term,
+      "age" = "Age",
+      "sexMale" = "Sex (Male)",
+      "sexFemale" = "Sex (Female)",
+      "years_education" = "Years of Education",
+      "multilingual1" = "Multilingual",
+      "word_list_total_immediate_correct" = 
+        "WL Correct (reference)",
+      "delayed_correct" = 
+        "Delayed Correct (reference)",
+      "animals_correct" = 
+        "Animals Correct (reference)",
+      "vegetables_correct" = 
+        "Veg Correct (reference)"
+    )
+  ) %>%
+  select(outcome_label, Predictor, B, SE, P) %>%
+  rename(
+    "Outcome" = outcome_label,
+    "B (Unstandardized)" = B,
+    "Std. Error" = SE,
+    "p-value" = P
+  )
+
+# View table
+print(regression_table)
+
+# Create formatted flextable
+ft <- flextable(regression_table) %>%
+  bold(part = "header") %>%
+  theme_vanilla() %>%
+  autofit() %>%
+  set_caption("Table 1. Unstandardized beta 
+               coefficients (B) and significance 
+               values from multiple regression 
+               models — demographic and reference 
+               predictors of cognitive test errors")
+
+# Save as Word document
+library(officer)
+doc <- read_docx() %>%
+  body_add_flextable(ft)
+print(doc, target = "Regression_Table1.docx")
+
+# Also save as CSV
+write.csv(regression_table,
+          "Regression_Table1.csv",
+          row.names = FALSE)
+
+
+
+
+# Prepare data for forest plot
+forest_data <- all_results %>%
+  mutate(
+    # Clean predictor names
+    Predictor = recode(term,
+      "age" = "Age",
+      "sexMale" = "Sex (Male)",
+      "years_education" = "Years of Education",
+      "multilingual1" = "Multilingual"),
+    # Flag significant results
+    significant = p.value < 0.05,
+    # Create significance label
+    sig_label = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01 ~ "**",
+      p.value < 0.05 ~ "*",
+      TRUE ~ ""
+    )
+  )
+
+# Create forest plot
+forest_plot <- ggplot(forest_data,
+  aes(x = estimate,
+      y = Predictor,
+      color = significant,
+      shape = significant)) +
+  
+  # Points and error bars
+  geom_point(size = 2.5) +
+  geom_errorbar(
+    aes(xmin = conf.low,
+        xmax = conf.high),
+    height = 0.25,
+    linewidth = 0.6) +
+  
+  # Reference line at zero
+  geom_vline(xintercept = 0,
+             linetype = "dashed",
+             color = "red",
+             linewidth = 0.8) +
+  
+  # Add significance stars
+  geom_text(aes(label = sig_label,
+                x = conf.high + 0.05),
+            size = 3.5,
+            color = "black") +
+  
+  # Facet by outcome
+  facet_wrap(~ outcome_label,
+             scales = "free_x",
+             ncol = 2) +
+  
+  # Colors for significance
+  scale_color_manual(
+    values = c("gray60", "steelblue"),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  scale_shape_manual(
+    values = c(16, 17),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  # Labels
+  labs(
+    title = "Demographic and Reference Score 
+             Predictors of Cognitive Test Errors",
+    subtitle = "Unstandardized beta coefficients 
+                with 95% confidence intervals",
+    x = "Beta Coefficient (B)",
+    y = "Predictor",
+    caption = "* p < 0.05  ** p < 0.01  
+               *** p < 0.001
+               Dashed line indicates B = 0"
+  ) +
+  
+  # Theme
+  theme_classic() +
+  theme(
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 8),
+    axis.text = element_text(size = 8),
+    plot.title = element_text(
+      face = "bold", size = 11),
+    plot.subtitle = element_text(
+      size = 9, color = "gray40"),
+    legend.position = "bottom",
+    plot.caption = element_text(
+      size = 8, color = "gray50")
+  )
+
+# Display plot
+print(forest_plot)
+
+# Save
+ggsave("Forest_plot_all_outcomes9.tiff",
+       plot = forest_plot,
+       width = 14, height = 12,
+       dpi = 300, units = "in",
+       compression = "lzw")
+
+
+# Define outcome-reference pairs
+outcome_reference_pairs <- list(
+  list(outcome = "total_repetitions",
+       reference = "word_list_total_immediate_correct"),
+  list(outcome = "total_intrusions",
+       reference = "word_list_total_immediate_correct"),
+  list(outcome = "delayed_repetitions",
+       reference = "delayed_correct"),
+  list(outcome = "delayed_intrusions",
+       reference = "delayed_correct"),
+  list(outcome = "animals_repetitions",
+       reference = "animals_correct"),
+  list(outcome = "animals_rule_violations",
+       reference = "animals_correct"),
+  list(outcome = "vegetables_repetitions",
+       reference = "vegetables_correct"),
+  list(outcome = "vegetables_rule_violations",
+       reference = "vegetables_correct")
+)
+
+# Define demographic predictors
+demo_predictors <- c("age", "years_education",
+                     "sex", "multilingual")
+
+# Verify column names in your data
+colnames(New_data)
+
+
+# Run full models (demographics + correct score)
+full_models <- lapply(outcome_reference_pairs, 
+                      function(pair) {
+  outcome <- pair$outcome
+  reference <- pair$reference
+  
+  # Build formula with demographics + correct score
+  formula <- as.formula(
+    paste(outcome, "~",
+          paste(c(demo_predictors, reference),
+                collapse = " + ")))
+  
+  model <- lm(formula, data = New_data)
+  
+  # Extract tidy results
+  result <- tidy(model, conf.int = TRUE) %>%
+    mutate(
+      outcome = outcome,
+      reference = reference
+    )
+  
+  return(result)
+})
+
+# Name models
+names(full_models) <- sapply(
+  outcome_reference_pairs, 
+  function(p) p$outcome)
+
+# Combine all results
+all_full_results <- bind_rows(full_models)
+
+# View
+print(all_full_results)
+
+
+# Filter to demographic predictors only
+# Exclude intercept and reference correct scores
+demo_results <- all_full_results %>%
+  filter(term %in% demo_predictors) %>%
+  select(outcome, term, estimate, p.value) %>%
+  mutate(
+    B = round(estimate, 3),
+    P = round(p.value, 3),
+    P_label = ifelse(p.value < 0.001, "<0.001",
+               ifelse(p.value < 0.01, 
+                      paste0(round(p.value, 3), "**"),
+               ifelse(p.value < 0.05,
+                      paste0(round(p.value, 3), "*"),
+                      as.character(
+                        round(p.value, 3)))))
+  ) %>%
+  select(outcome, term, B, P_label)
+
+# Reshape to wide format for publication table
+# Each row = predictor, each column = outcome
+table_wide <- demo_results %>%
+  pivot_wider(
+    names_from = outcome,
+    values_from = c(B, P_label),
+    names_glue = "{outcome}_{.value}"
+  )
+
+# Reorder columns for clarity
+print(table_wide)
+
+# Create clean publication table using flextable
+pub_table <- demo_results %>%
+  mutate(BP = paste0(B, " (", P_label, ")")) %>%
+  select(term, outcome, BP) %>%
+  pivot_wider(names_from = outcome,
+              values_from = BP) %>%
+  rename(Predictor = term)
+
+# Format as flextable
+ft <- flextable(pub_table) %>%
+  bold(part = "header") %>%
+  fontsize(size = 10, part = "all") %>%
+  autofit() %>%
+  add_footer_lines(
+    "B = unstandardized beta coefficient. 
+     *p < 0.05; **p < 0.01; ***p < 0.001.
+     Models include age, years of education, 
+     sex, multilingualism, and the respective 
+     total correct score as predictors.") %>%
+  theme_vanilla()
+
+print(ft)
+
+# Save table
+save_as_docx(ft,
+             path = "Regression_Table.docx")
+
+
+
+# Extract effect of total correct on each error
+# For reporting in text only - not in forest plot
+correct_effects <- all_full_results %>%
+  filter(term %in% c(
+    "word_list_total_immediate_correct",
+    "delayed_correct",
+    "animals_correct",
+    "vegetables_correct")) %>%
+  select(outcome, term, estimate, 
+         std.error, p.value,
+         conf.low, conf.high) %>%
+  mutate(
+    B = round(estimate, 3),
+    P = round(p.value, 3)
+  )
+
+print(correct_effects)
+write.csv(correct_effects,
+          "Correct_score_effects.csv",
+          row.names = FALSE)
+
+
+
+# Filter demographics only for forest plot
+forest_data <- all_full_results %>%
+  filter(term %in% demo_predictors) %>%
+  mutate(
+    significant = p.value < 0.05,
+    term_label = recode(term,
+      "age" = "Age",
+      "years_education" = "Years of Education",
+      "sex" = "Sex",
+      "multilingual" = "Multilingualism"),
+    outcome_label = recode(outcome,
+      "total_repetitions" = 
+        "WL Repetitions",
+      "total_intrusions" = 
+        "WL Intrusions",
+      "delayed_repetitions" = 
+        "Delayed Repetitions",
+      "delayed_intrusions" = 
+        "Delayed Intrusions",
+      "animals_repetitions" = 
+        "Animal Repetitions",
+      "animals_rule_violations" = 
+        "Animal Rule Violations",
+      "vegetables_repetitions" = 
+        "Vegetable Repetitions",
+      "vegetables_rule_violations" = 
+        "Vegetable Rule Violations")
+  )
+
+# Create forest plot
+forest_plot <- ggplot(forest_data,
+  aes(x = estimate,
+      y = outcome_label,
+      color = significant,
+      shape = significant)) +
+  
+  geom_point(size = 3) +
+  
+  geom_errorbar(
+    aes(xmin = conf.low,
+        xmax = conf.high),
+    height = 0.25,
+    linewidth = 0.7) +
+  
+  geom_vline(xintercept = 0,
+             linetype = "dashed",
+             color = "red",
+             linewidth = 0.8) +
+  
+  scale_color_manual(
+    values = c("gray60", "steelblue"),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  scale_shape_manual(
+    values = c(16, 17),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  facet_wrap(~ term_label,
+             ncol = 2,
+             scales = "free_x") +
+  
+  labs(
+    title = "Demographic Predictors of 
+             Neuropsychological Test Errors",
+    subtitle = "Forest plot of unstandardized 
+                beta coefficients with 95% CI",
+    x = "Unstandardized Beta Coefficient (B)",
+    y = "Cognitive Test Error"
+  ) +
+  
+  theme_classic() +
+  theme(
+    strip.background = element_rect(
+      fill = "lightblue"),
+    strip.text = element_text(
+      face = "bold", size = 10),
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9, color = "gray40"),
+    axis.text.y = element_text(size = 9),
+    legend.position = "bottom"
+  )
+
+print(forest_plot)
+
+ggsave("Forest_plot_demographics11.tiff",
+       plot = forest_plot,
+       width = 12, height = 10,
+       dpi = 300, units = "in",
+       compression = "lzw")
+
+
+# Find all significant associations
+# among demographics only
+significant_pairs <- all_full_results %>%
+  filter(term %in% demo_predictors,
+         p.value < 0.05) %>%
+  select(outcome, term, estimate, p.value)
+
+print(significant_pairs)
+cat("Number of significant pairs:", 
+    nrow(significant_pairs), "\n")
+
+```
+
+
+
+```{r}
+library(dplyr)
+library(broom)
+library(ggplot2)
+library(tidyr)
+library(patchwork)
+
+# importing data
+New_data <- read.csv("C:/Users/HP/Desktop/Ethiopia_dataset/New_data.csv")
+View(New_data)
+
+# Define outcomes and their reference scores
+outcome_reference_pairs <- list(
+  list(outcome = "total_repetitions",
+       reference = 
+         "word_list_total_immediate_correct"),
+  list(outcome = "total_intrusions",
+       reference = 
+         "word_list_total_immediate_correct"),
+  list(outcome = "delayed_repetitions",
+       reference = "delayed_correct"),
+  list(outcome = "delayed_intrusions",
+       reference = "delayed_correct"),
+  list(outcome = "animals_repetitions",
+       reference = "animals_correct"),
+  list(outcome = "animals_rule_violations",
+       reference = "animals_correct"),
+  list(outcome = "vegetables_repetitions",
+       reference = "vegetables_correct"),
+  list(outcome = "vegetables_rule_violations",
+       reference = "vegetables_correct")
+)
+
+# Define demographic predictors only
+demo_predictors <- c("age", 
+                     "years_of_education",
+                     "sex", 
+                     "multilingual")
+
+# Run all models
+full_models <- lapply(
+  outcome_reference_pairs,
+  function(pair) {
+    formula <- as.formula(
+      paste(pair$outcome, "~",
+            paste(c(demo_predictors,
+                    pair$reference),
+                  collapse = " + ")))
+    model <- lm(formula, data = New_data)
+    tidy(model, conf.int = TRUE) %>%
+      mutate(outcome = pair$outcome)
+  })
+
+# Combine results
+all_results <- bind_rows(full_models)
+
+# Verify
+print(all_results)
+
+
+# Filter to demographic predictors ONLY
+# Completely exclude reference correct scores
+forest_data <- all_results %>%
+  filter(term %in% demo_predictors) %>%
+  mutate(
+    significant = p.value < 0.05,
+    
+    # Clean predictor labels
+    term_label = case_when(
+      term == "age" ~ "Age",
+      term == "years_education" ~ 
+        "Years of Education",
+      term == "sex" ~ "Sex",
+      term == "multilingual" ~ 
+        "Multilingualism",
+      TRUE ~ term),
+    
+    # Clean outcome labels
+    outcome_label = case_when(
+      outcome == "total_repetitions" ~ 
+        "WL Repetitions",
+      outcome == "total_intrusions" ~ 
+        "WL Intrusions",
+      outcome == "delayed_repetitions" ~ 
+        "Delayed Repetitions",
+      outcome == "delayed_intrusions" ~ 
+        "Delayed Intrusions",
+      outcome == "animals_repetitions" ~ 
+        "Animal Repetitions",
+      outcome == "animals_rule_violations" ~ 
+        "Animal Rule Violations",
+      outcome == "vegetables_repetitions" ~ 
+        "Vegetable Repetitions",
+      outcome == "vegetables_rule_violations" ~ 
+        "Vegetable Rule Violations",
+      TRUE ~ outcome),
+    
+    # Order outcomes for display
+    outcome_label = factor(outcome_label,
+      levels = c(
+        "WL Repetitions",
+        "WL Intrusions",
+        "Delayed Repetitions",
+        "Delayed Intrusions",
+        "Animal Repetitions",
+        "Animal Rule Violations",
+        "Vegetable Repetitions",
+        "Vegetable Rule Violations"))
+  )
+
+# Verify no reference predictors included
+unique(forest_data$term)
+
+
+
+forest_plot <- ggplot(forest_data,
+  aes(x = estimate,
+      y = outcome_label,
+      color = significant,
+      shape = significant)) +
+  
+  # Data points
+  geom_point(size = 3.5,
+             position = position_dodge(
+               width = 0.5)) +
+  
+  # Confidence interval bars
+  geom_errorbar(
+    aes(xmin = conf.low,
+        xmax = conf.high),
+    height = 0.3,
+    linewidth = 0.75,
+    position = position_dodge(
+      width = 0.5)) +
+  
+  # Reference line at zero
+  geom_vline(xintercept = 0,
+             linetype = "dashed",
+             color = "red",
+             linewidth = 0.9) +
+  
+  # Color and shape by significance
+  scale_color_manual(
+    values = c("gray65", "steelblue"),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  scale_shape_manual(
+    values = c(16, 17),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  # Separate panel per predictor
+  facet_wrap(~ term_label,
+             ncol = 2,
+             scales = "free_x") +
+  
+  # Labels
+  labs(
+    title = "Demographic Predictors of 
+             Neuropsychological Test Errors",
+    subtitle = "Unstandardized beta coefficients 
+                (B) with 95% confidence intervals.
+                Reference correct scores included 
+                in models but not shown.",
+    x = "Unstandardized Beta Coefficient (B)",
+    y = "Cognitive Test Error"
+  ) +
+  
+  # Theme
+  theme_classic() +
+  theme(
+    strip.background = element_rect(
+      fill = "#D6EAF8"),
+    strip.text = element_text(
+      face = "bold", size = 10),
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9, color = "gray40",
+      face = "italic"),
+    axis.text.y = element_text(size = 9),
+    axis.title = element_text(
+      face = "bold", size = 10),
+    legend.position = "bottom",
+    legend.title = element_text(
+      face = "bold"),
+    panel.spacing = unit(1, "lines")
+  )
+
+print(forest_plot)
+
+# Save
+ggsave("Forest_plot_demographics10_only.tiff",
+       plot = forest_plot,
+       width = 12,
+       height = 10,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+
+
+# Extract only significant demographic
+# predictor-outcome pairs
+significant_pairs <- forest_data %>%
+  filter(significant == TRUE) %>%
+  select(term, term_label, 
+         outcome, outcome_label,
+         estimate, p.value) %>%
+  arrange(p.value)
+
+# View significant pairs
+print(significant_pairs)
+cat("\nTotal significant associations:", 
+    nrow(significant_pairs), "\n")
+
+
+
+
+
+scatter_plots <- list()
+
+for (i in seq_len(nrow(significant_pairs))) {
+  
+  pred <- significant_pairs$term[i]
+  out <- significant_pairs$outcome[i]
+  pred_label <- significant_pairs$term_label[i]
+  out_label <- as.character(
+    significant_pairs$outcome_label[i])
+  b_val <- round(
+    significant_pairs$estimate[i], 3)
+  p_val <- significant_pairs$p.value[i]
+  
+  # Format p-value label
+  p_label <- ifelse(p_val < 0.001,
+                    "p < 0.001",
+                    paste0("p = ",
+                           round(p_val, 3)))
+  
+  annotation_text <- paste0("B = ", b_val,
+                             "\n", p_label)
+  
+  # Continuous predictors
+  if (pred %in% c("age", 
+                   "years_education")) {
+    
+    p <- ggplot(New_data,
+      aes_string(x = pred, y = out)) +
+      
+      geom_point(alpha = 0.5,
+                 color = "steelblue",
+                 size = 2.5,
+                 shape = 16) +
+      
+      geom_smooth(method = "lm",
+                  color = "red",
+                  se = TRUE,
+                  fill = "salmon",
+                  alpha = 0.15,
+                  linewidth = 1.2) +
+      
+      annotate("text",
+               x = -Inf,
+               y = Inf,
+               label = annotation_text,
+               hjust = -0.1,
+               vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      
+      labs(title = paste0(pred_label,
+                          " — ",
+                          out_label),
+           x = pred_label,
+           y = out_label) +
+      
+      theme_classic() +
+      theme(
+        plot.title = element_text(
+          size = 9,
+          face = "bold"),
+        axis.title = element_text(
+          size = 9)
+      )
+    
+  } else {
+    # Categorical predictors
+    # sex and multilingual
+    
+    # Convert to factor if needed
+    New_data[[pred]] <- as.factor(
+      New_data[[pred]])
+    
+    p <- ggplot(New_data,
+      aes_string(x = pred,
+                 y = out,
+                 fill = pred)) +
+      
+      geom_boxplot(alpha = 0.65,
+                   outlier.shape = NA,
+                   width = 0.5) +
+      
+      geom_jitter(width = 0.12,
+                  alpha = 0.35,
+                  size = 1.8,
+                  color = "gray30") +
+      
+      scale_fill_manual(
+        values = c("steelblue",
+                   "salmon")) +
+      
+      annotate("text",
+               x = -Inf,
+               y = Inf,
+               label = annotation_text,
+               hjust = -0.1,
+               vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      
+      labs(title = paste0(pred_label,
+                          " — ",
+                          out_label),
+           x = pred_label,
+           y = out_label) +
+      
+      theme_classic() +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(
+          size = 9,
+          face = "bold"),
+        axis.title = element_text(
+          size = 9)
+      )
+  }
+  
+  scatter_plots[[i]] <- p
+}
+
+# Arrange scatter plots
+n_plots <- length(scatter_plots)
+
+if (n_plots > 0) {
+  ncols_scatter <- min(3, n_plots)
+  
+  combined_scatter <- wrap_plots(
+    scatter_plots,
+    ncol = ncols_scatter) +
+    plot_annotation(
+      title = paste0(
+        "Significant Demographic Predictors ",
+        "of Neuropsychological Test Errors"),
+      subtitle = paste0(
+        n_plots,
+        " significant associations (p < 0.05). ",
+        "Lines show linear regression fits ",
+        "with 95% CI."),
+      theme = theme(
+        plot.title = element_text(
+          face = "bold", size = 12),
+        plot.subtitle = element_text(
+          size = 10,
+          color = "gray40",
+          face = "italic")
+      )
+    )
+  
+  print(combined_scatter)
+  
+  ggsave(
+    "Significant_scatter_plots.tiff",
+    plot = combined_scatter,
+    width = 14,
+    height = ceiling(n_plots / 3) * 4.5,
+    dpi = 300,
+    units = "in",
+    compression = "lzw")
+  
+  cat("Scatter plots saved successfully\n")
+  
+} else {
+  cat("No significant associations found\n")
+}
+
+  print(combined_scatter)
+  
+  ggsave(
+    "Significant_scatter_plots.tiff",
+    plot = combined_scatter,
+    width = 14,
+    height = ceiling(n_plots / 3) * 4.5,
+    dpi = 300,
+    units = "in",
+    compression = "lzw")
+  
+  cat("Scatter plots saved successfully\n")
+  
+} else {
+  cat("No significant associations found\n")
+}
+
+
+scatter_plots <- list()
+
+for (i in seq_len(nrow(significant_pairs))) {
+  
+  pred <- significant_pairs$term[i]
+  out <- significant_pairs$outcome[i]
+  pred_label <- significant_pairs$term_label[i]
+  out_label <- as.character(significant_pairs$outcome_label[i])
+  b_val <- round(significant_pairs$estimate[i], 3)
+  p_val <- significant_pairs$p.value[i]
+  
+  # Format p-value label
+  p_label <- ifelse(p_val < 0.001,
+                    "p < 0.001",
+                    paste0("p = ", round(p_val, 3)))
+  
+  annotation_text <- paste0("B = ", b_val, "\n", p_label)
+  
+  # Continuous predictors
+  if (pred %in% c("age", "years_education")) {
+    
+    p <- ggplot(New_data,
+      aes(x = .data[[pred]], y = .data[[out]])) +
+      
+      geom_point(alpha = 0.5,
+                 color = "steelblue",
+                 size = 2.5,
+                 shape = 16) +
+      
+      geom_smooth(method = "lm",
+                  color = "red",
+                  se = TRUE,
+                  fill = "salmon",
+                  alpha = 0.15,
+                  linewidth = 1.2) +
+      
+      annotate("text",
+               x = -Inf,
+               y = Inf,
+               label = annotation_text,
+               hjust = -0.1,
+               vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      
+      labs(title = paste0(pred_label, " — ", out_label),
+           x = pred_label,
+           y = out_label) +
+      
+      theme_classic() +
+      theme(
+        plot.title = element_text(size = 9, face = "bold"),
+        axis.title = element_text(size = 9)
+      )
+    
+  } else {
+    # Categorical predictors (sex and multilingual)
+    New_data[[pred]] <- as.factor(New_data[[pred]])
+    
+    p <- ggplot(New_data,
+      aes(x = .data[[pred]], y = .data[[out]], fill = .data[[pred]])) +
+      
+      geom_boxplot(alpha = 0.65,
+                   outlier.shape = NA,
+                   width = 0.5) +
+      
+      geom_jitter(width = 0.12,
+                  alpha = 0.35,
+                  size = 1.8,
+                  color = "gray30") +
+      
+      scale_fill_manual(values = c("steelblue", "salmon")) +
+      
+      annotate("text",
+               x = -Inf,
+               y = Inf,
+               label = annotation_text,
+               hjust = -0.1,
+               vjust = 1.5,
+               size = 3.5,
+               color = "gray20",
+               fontface = "italic") +
+      
+      labs(title = paste0(pred_label, " — ", out_label),
+           x = pred_label,
+           y = out_label) +
+      
+      theme_classic() +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(size = 9, face = "bold"),
+        axis.title = element_text(size = 9)
+      )
+  }
+  
+  scatter_plots[[i]] <- p
+}
+
+R
+
+library(patchwork)
+
+# Stitch all plots into a 3-column layout
+combined_scatter <- wrap_plots(scatter_plots, ncol = 3) +
+  plot_annotation(
+    title = "Significant Demographic Predictors of Cognitive Errors",
+    subtitle = "Plots show associations with p < 0.05",
+    theme = theme(plot.title = element_text(face = "bold", size = 12))
+  )
+
+# Display in RStudio Plots tab
+print(combined_scatter)
+
+
+library(patchwork)
+
+# 1. Combine all plots into a multi-panel layout
+combined_scatter <- wrap_plots(scatter_plots, ncol = 3) +
+  plot_annotation(
+    title = "Significant Demographic Predictors of Neuropsychological Test Errors",
+    subtitle = "Significant associations (p < 0.05). Lines show linear regression fits with 95% CI.",
+    theme = theme(
+      plot.title = element_text(face = "bold", size = 12),
+      plot.subtitle = element_text(size = 10, color = "gray40", face = "italic")
+    )
+  )
+
+# 2. Calculate dynamic height based on the number of plot rows
+n_plots <- length(scatter_plots)
+plot_height <- ceiling(n_plots / 3) * 4.5
+
+# 3. Save as high-resolution TIFF for journal submission
+ggsave(
+  filename = "Significant_scatter_plots.tiff",
+  plot = combined_scatter,
+  width = 14,
+  height = plot_height,
+  dpi = 300,
+  units = "in",
+  compression = "lzw"
+)
+
+cat("Combined figure saved successfully!\n")
+```
+
+```{r}
+# Extract only significant demographic
+# predictor-outcome pairs
+significant_pairs <- forest_data %>%
+  filter(significant == TRUE) %>%
+  select(term, term_label, 
+         outcome, outcome_label,
+         estimate, p.value) %>%
+  arrange(p.value)
+
+# View significant pairs
+print(significant_pairs)
+cat("\nTotal significant associations:", 
+    nrow(significant_pairs), "\n")
+
+
+```
+```{r}
+library(dplyr)
+library(broom)
+library(ggplot2)
+library(tidyr)
+library(patchwork)
+
+# Define outcomes and their reference scores
+outcome_reference_pairs <- list(
+  list(outcome = "total_repetitions",
+       reference = 
+         "word_list_total_immediate_correct"),
+  list(outcome = "total_intrusions",
+       reference = 
+         "word_list_total_immediate_correct"),
+  list(outcome = "delayed_repetitions",
+       reference = "delayed_correct"),
+  list(outcome = "delayed_intrusions",
+       reference = "delayed_correct"),
+  list(outcome = "animals_repetitions",
+       reference = "animals_correct"),
+  list(outcome = "animals_rule_violations",
+       reference = "animals_correct"),
+  list(outcome = "vegetables_repetitions",
+       reference = "vegetables_correct"),
+  list(outcome = "vegetables_rule_violations",
+       reference = "vegetables_correct")
+)
+
+# Define demographic predictors only
+demo_predictors <- c("age", 
+                     "years_of_education",
+                     "sex", 
+                     "multilingual")
+
+# Run all models
+full_models <- lapply(
+  outcome_reference_pairs,
+  function(pair) {
+    formula <- as.formula(
+      paste(pair$outcome, "~",
+            paste(c(demo_predictors,
+                    pair$reference),
+                  collapse = " + ")))
+    model <- lm(formula, data = New_data)
+    tidy(model, conf.int = TRUE) %>%
+      mutate(outcome = pair$outcome)
+  })
+
+# Combine results
+all_results <- bind_rows(full_models)
+
+# Verify
+print(all_results)
+
+
+# Filter to demographic predictors ONLY
+# Completely exclude reference correct scores
+forest_data <- all_results %>%
+  filter(term %in% demo_predictors) %>%
+  mutate(
+    significant = p.value < 0.05,
+    
+    # Clean predictor labels
+    term_label = case_when(
+      term == "age" ~ "Age",
+      term == "years_education" ~ 
+        "Years of Education",
+      term == "sex" ~ "Sex",
+      term == "multilingual" ~ 
+        "Multilingualism",
+      TRUE ~ term),
+    
+    # Clean outcome labels
+    outcome_label = case_when(
+      outcome == "total_repetitions" ~ 
+        "WL Repetitions",
+      outcome == "total_intrusions" ~ 
+        "WL Intrusions",
+      outcome == "delayed_repetitions" ~ 
+        "Delayed Repetitions",
+      outcome == "delayed_intrusions" ~ 
+        "Delayed Intrusions",
+      outcome == "animals_repetitions" ~ 
+        "Animal Repetitions",
+      outcome == "animals_rule_violations" ~ 
+        "Animal Rule Violations",
+      outcome == "vegetables_repetitions" ~ 
+        "Vegetable Repetitions",
+      outcome == "vegetables_rule_violations" ~ 
+        "Vegetable Rule Violations",
+      TRUE ~ outcome),
+    
+    # Order outcomes for display
+    outcome_label = factor(outcome_label,
+      levels = c(
+        "WL Repetitions",
+        "WL Intrusions",
+        "Delayed Repetitions",
+        "Delayed Intrusions",
+        "Animal Repetitions",
+        "Animal Rule Violations",
+        "Vegetable Repetitions",
+        "Vegetable Rule Violations"))
+  )
+
+# Verify no reference predictors included
+unique(forest_data$term)
+```
+
+```{r}
+
+forest_plot <- ggplot(forest_data,
+  aes(x = estimate,
+      y = outcome_label,
+      color = significant,
+      shape = significant)) +
+  
+  # Data points
+  geom_point(size = 3.5,
+             position = position_dodge(
+               width = 0.5)) +
+  
+  # Confidence interval bars
+  geom_errorbar(
+    aes(xmin = conf.low,
+        xmax = conf.high),
+    height = 0.3,
+    linewidth = 0.75,
+    position = position_dodge(
+      width = 0.5)) +
+  
+  # Reference line at zero
+  geom_vline(xintercept = 0,
+             linetype = "dashed",
+             color = "red",
+             linewidth = 0.9) +
+  
+  # Color and shape by significance
+  scale_color_manual(
+    values = c("gray65", "steelblue"),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  scale_shape_manual(
+    values = c(16, 17),
+    labels = c("p ≥ 0.05", "p < 0.05"),
+    name = "Significance") +
+  
+  # Separate panel per predictor
+  facet_wrap(~ term_label,
+             ncol = 2,
+             scales = "free_x") +
+  
+  # Labels
+  labs(
+    title = "Demographic Predictors of 
+             Neuropsychological Test Errors",
+    subtitle = "Unstandardized beta coefficients 
+                (B) with 95% confidence intervals.
+                Reference correct scores included 
+                in models but not shown.",
+    x = "Unstandardized Beta Coefficient (B)",
+    y = "Cognitive Test Error"
+  ) +
+  
+  # Theme
+  theme_classic() +
+  theme(
+    strip.background = element_rect(
+      fill = "#D6EAF8"),
+    strip.text = element_text(
+      face = "bold", size = 10),
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9, color = "gray40",
+      face = "italic"),
+    axis.text.y = element_text(size = 9),
+    axis.title = element_text(
+      face = "bold", size = 10),
+    legend.position = "bottom",
+    legend.title = element_text(
+      face = "bold"),
+    panel.spacing = unit(1, "lines")
+  )
+
+print(forest_plot)
+
+# Save
+ggsave("Forest_plot_demographics13_only.tiff",
+       plot = forest_plot,
+       width = 12,
+       height = 10,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+```
+  
+
+```{r}
+# Extract only significant demographic
+# predictor-outcome pairs
+significant_pairs <- forest_data %>%
+  filter(significant == TRUE) %>%
+  select(term, term_label, 
+         outcome, outcome_label,
+         estimate, p.value) %>%
+  arrange(p.value)
+
+# View significant pairs
+print(significant_pairs)
+cat("\nTotal significant associations:", 
+    nrow(significant_pairs), "\n")
+
+```
+
+
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(patchwork) # For combining plots
+
+# 1. Initialize an empty list to store generated plots
+scatter_plots <- list()
+
+# 2. Loop through each row of significant_pairs
+for (i in seq_len(nrow(significant_pairs))) {
+  
+  pred <- significant_pairs$term[i]
+  out <- significant_pairs$outcome[i]
+  pred_label <- significant_pairs$term_label[i]
+  out_label <- as.character(significant_pairs$outcome_label[i])
+  b_val <- round(significant_pairs$estimate[i], 3)
+  p_val <- significant_pairs$p.value[i]
+  
+  # Format p-value string
+  p_label <- ifelse(p_val < 0.001, "p < 0.001", paste0("p = ", round(p_val, 3)))
+  annotation_text <- paste0("B = ", b_val, "\n", p_label)
+  
+  # Continuous Predictors (Scatter plot with linear fit)
+  if (pred %in% c("age", "years_education")) {
+    
+    p <- ggplot(New_data, aes(x = .data[[pred]], y = .data[[out]])) +
+      geom_point(alpha = 0.5, color = "steelblue", size = 2.5) +
+      geom_smooth(method = "lm", color = "red", se = TRUE, fill = "salmon", alpha = 0.15, linewidth = 1.2) +
+      annotate("text", x = -Inf, y = Inf, label = annotation_text,
+               hjust = -0.1, vjust = 1.5, size = 3.5, color = "gray20", fontface = "italic") +
+      labs(title = paste0(pred_label, " — ", out_label),
+           x = pred_label, y = out_label) +
+      theme_classic() +
+      theme(plot.title = element_text(size = 9, face = "bold"),
+            axis.title = element_text(size = 9))
+    
+  } else {
+    # Categorical Predictors (Boxplot with jitter points)
+    New_data[[pred]] <- as.factor(New_data[[pred]])
+    
+    p <- ggplot(New_data, aes(x = .data[[pred]], y = .data[[out]], fill = .data[[pred]])) +
+      geom_boxplot(alpha = 0.65, outlier.shape = NA, width = 0.5) +
+      geom_jitter(width = 0.12, alpha = 0.35, size = 1.8, color = "gray30") +
+      scale_fill_manual(values = c("steelblue", "salmon")) +
+      annotate("text", x = -Inf, y = Inf, label = annotation_text,
+               hjust = -0.1, vjust = 1.5, size = 3.5, color = "gray20", fontface = "italic") +
+      labs(title = paste0(pred_label, " — ", out_label),
+           x = pred_label, y = out_label) +
+      theme_classic() +
+      theme(legend.position = "none",
+            plot.title = element_text(size = 9, face = "bold"),
+            axis.title = element_text(size = 9))
+  }
+  
+  scatter_plots[[i]] <- p
+}
+
+# 3. Combine and print all plots in a grid layout
+n_plots <- length(scatter_plots)
+
+if (n_plots > 0) {
+  combined_scatter <- wrap_plots(scatter_plots, ncol = min(3, n_plots)) +
+    plot_annotation(
+      title = "Significant Demographic Predictors of Cognitive Test Errors",
+      subtitle = paste0(n_plots, " significant associations (p < 0.05). Lines show linear fits with 95% CI."),
+      theme = theme(
+        plot.title = element_text(face = "bold", size = 12),
+        plot.subtitle = element_text(size = 10, color = "gray40", face = "italic")
+      )
+    )
+  
+  # Display in RStudio
+  print(combined_scatter)
+  
+  # Save dynamic multi-panel figure
+  ggsave("Significant_scatter_plots7.tiff",
+         plot = combined_scatter,
+         width = 14,
+         height = ceiling(n_plots / 3) * 4.5,
+         dpi = 300,
+         units = "in",
+         compression = "lzw")
+  
+  cat("Scatter plot grid created and saved successfully.\n")
+} else {
+  cat("No significant associations found to plot.\n")
+}
+```
+
+```
+```{r}
+nrow(significant_pairs)
+
+nrow(significant_pairs)
+
+dev.off()
+print(scatter_plots[[1]])
+```
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+library(patchwork)
+
+# 1. Generate individual plots for the 5 significant pairs
+scatter_plots <- list()
+
+for (i in seq_len(nrow(significant_pairs))) {
+  
+  pred <- significant_pairs$term[i]
+  out <- significant_pairs$outcome[i]
+  pred_label <- significant_pairs$term_label[i]
+  out_label <- as.character(significant_pairs$outcome_label[i])
+  b_val <- round(significant_pairs$estimate[i], 3)
+  p_val <- significant_pairs$p.value[i]
+  
+  # Format p-value string
+  p_label <- ifelse(p_val < 0.001, "p < 0.001", paste0("p = ", round(p_val, 3)))
+  annotation_text <- paste0("B = ", b_val, "\n", p_label)
+  
+  # Continuous Predictors: Scatter Plot + LM Fit
+  if (pred %in% c("age", "years_of_education")) {
+    
+    p <- ggplot(New_data, aes(x = .data[[pred]], y = .data[[out]])) +
+      geom_point(alpha = 0.5, color = "steelblue", size = 2) +
+      geom_smooth(method = "lm", color = "firebrick", se = TRUE, fill = "salmon", alpha = 0.2, linewidth = 1) +
+      annotate("text", x = -Inf, y = Inf, label = annotation_text,
+               hjust = -0.15, vjust = 1.4, size = 3.5, color = "gray10", fontface = "italic") +
+      labs(title = paste0(pred_label, " — ", out_label),
+           x = pred_label, y = out_label) +
+      theme_classic() +
+      theme(
+        plot.title = element_text(size = 9, face = "bold"),
+        axis.title = element_text(size = 8.5)
+      )
+    
+  } else {
+    # Categorical Predictors: Boxplot + Jitter
+    New_data[[pred]] <- as.factor(New_data[[pred]])
+    
+    p <- ggplot(New_data, aes(x = .data[[pred]], y = .data[[out]], fill = .data[[pred]])) +
+      geom_boxplot(alpha = 0.6, outlier.shape = NA, width = 0.4) +
+      geom_jitter(width = 0.1, alpha = 0.4, size = 1.5, color = "gray20") +
+      scale_fill_manual(values = c("steelblue", "salmon")) +
+      annotate("text", x = -Inf, y = Inf, label = annotation_text,
+               hjust = -0.15, vjust = 1.4, size = 3.5, color = "gray10", fontface = "italic") +
+      labs(title = paste0(pred_label, " — ", out_label),
+           x = pred_label, y = out_label) +
+      theme_classic() +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(size = 9, face = "bold"),
+        axis.title = element_text(size = 8.5)
+      )
+  }
+  
+  scatter_plots[[i]] <- p
+}
+
+# 2. Combine into a 2-row, 3-column composite grid (A-E tag panel labels)
+figure_2 <- wrap_plots(scatter_plots, ncol = 3) +
+  plot_annotation(
+    tag_levels = 'A', # Adds A, B, C, D, E labels automatically
+    title = "Significant Demographic Predictors of Specific Cognitive Error Categories",
+    subtitle = "Unstandardized beta coefficients (B) and p-values shown for associations significant at p < 0.05.",
+    theme = theme(
+      plot.title = element_text(face = "bold", size = 12),
+      plot.subtitle = element_text(size = 9.5, color = "gray30", face = "italic")
+    )
+  )
+
+# 3. Print in RStudio
+print(figure_2)
+
+# 4. Save high-resolution 300 DPI image for manuscript submission
+ggsave("Figure2_Significant_Demographic_Predictors13.tiff",
+       plot = figure_2,
+       width = 11,
+       height = 7,
+       dpi = 300,
+       units = "in",
+       compression = "lzw")
+```
+
+
+
+```{r}
+# importing data
+New_data <- read.csv("C:/Users/HP/Desktop/Ethiopia_dataset/New_data.csv")
+View(New_data)
+
+# Confirm exact column names
+colnames(New_data)
+
+# Check distributions
+summary(New_data$age)
+summary(New_data$years_of_education)
+summary(New_data$delayed_intrusions)
+summary(New_data$animals_repetitions)
+
+# Check for missing values
+sum(is.na(New_data$age))
+sum(is.na(New_data$years_of_education))
+sum(is.na(New_data$delayed_intrusions))
+sum(is.na(New_data$animals_repetitions))
+
+
+library(dplyr)
+library(broom)
+
+# Model 1: Age vs Delayed Intrusions
+# Include all predictors + reference correct
+model1 <- lm(delayed_intrusions ~ 
+               age + 
+               years_of_education + 
+               sex + 
+               multilingual +
+               delayed_correct,
+             data = New_data)
+
+# Extract age coefficient
+age_coef <- tidy(model1) %>%
+  filter(term == "age")
+
+b_age <- round(age_coef$estimate, 3)
+p_age <- age_coef$p.value
+p_age_label <- ifelse(p_age < 0.001,
+                      "p < 0.001",
+                      paste0("p = ",
+                             round(p_age, 3)))
+
+cat("Age vs Delayed Intrusions:\n")
+cat("B =", b_age, "\n")
+cat(p_age_label, "\n\n")
+
+# Model 2: Years of Education vs 
+# Animal Repetitions
+model2 <- lm(animals_repetitions ~
+               age +
+               years_of_education +
+               sex +
+               multilingual +
+               animals_correct,
+             data = New_data)
+
+# Extract years_education coefficient
+edu_coef <- tidy(model2) %>%
+  filter(term == "years_of_education")
+
+b_edu <- round(edu_coef$estimate, 3)
+p_edu <- edu_coef$p.value
+p_edu_label <- ifelse(p_edu < 0.001,
+                      "p < 0.001",
+                      paste0("p = ",
+                             round(p_edu, 3)))
+
+cat("Years of Education vs 
+    Animal Repetitions:\n")
+cat("B =", b_edu, "\n")
+cat(p_edu_label, "\n")
+```
+
+
+
+```{r}
+library(ggplot2)
+
+library(ggplot2)
+
+plot1 <- ggplot(New_data,
+  aes(x = age,
+      y = delayed_intrusions)) +
+  
+  # Individual data points
+  geom_point(
+    alpha = 0.55,
+    color = "steelblue",
+    size = 2.5,
+    shape = 16) +
+  
+  # Linear regression line with 95% CI
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    color = "red",
+    fill = "salmon",
+    alpha = 0.20,
+    linewidth = 1.2,
+    se = TRUE) +
+  
+  # Reference line at y = 0
+  geom_hline(
+    yintercept = 0,
+    linetype = "dotted",
+    color = "gray50",
+    linewidth = 0.6) +
+  
+  # Annotate B and p value
+  annotate(
+    "text",
+    x = min(New_data$age, 
+             na.rm = TRUE) + 1,
+    y = max(New_data$delayed_intrusions,
+             na.rm = TRUE) * 0.95,
+    label = paste0("B = ", b_age,
+                   "\n", p_age_label),
+    hjust = 0,
+    vjust = 1,
+    size = 3.8,
+    color = "gray20",
+    fontface = "italic") +
+  
+  # Annotate 95% CI label on the ribbon
+  annotate(
+    "text",
+    x = median(New_data$age,
+               na.rm = TRUE),
+    y = min(New_data$delayed_intrusions,
+             na.rm = TRUE) + 0.3,
+    hjust = 0.5,
+    size = 3.2,
+    color = "salmon",
+    fontface = "italic") +
+  
+  labs(
+    title = "Age and Delayed Intrusion Errors",
+    x = "Age (years)",
+    y = "Delayed Intrusions (frequency)",
+    caption = "Shaded band represents 
+               95% confidence interval") +
+  
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9,
+      color = "gray40",
+      face = "italic"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    plot.caption = element_text(
+      size = 8,
+      color = "gray50",
+      hjust = 0)
+  )
+
+print(plot1)
+
+
+plot2 <- ggplot(New_data,
+  aes(x = years_of_education,
+      y = animals_repetitions)) +
+  
+  # Individual data points
+  geom_point(
+    alpha = 0.55,
+    color = "darkgreen",
+    size = 2.5,
+    shape = 16) +
+  
+  # Linear regression line with 95% CI
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    color = "darkorange",
+    fill = "moccasin",
+    alpha = 0.20,
+    linewidth = 1.2,
+    se = TRUE) +
+  
+  # Reference line at y = 0
+  geom_hline(
+    yintercept = 0,
+    linetype = "dotted",
+    color = "gray50",
+    linewidth = 0.6) +
+  
+  # Annotate B and p value
+  annotate(
+    "text",
+    x = min(New_data$years_of_education,
+             na.rm = TRUE) + 0.2,
+    y = max(New_data$animals_repetitions,
+             na.rm = TRUE) * 0.95,
+    label = paste0("B = ", b_edu,
+                   "\n", p_edu_label),
+    hjust = 0,
+    vjust = 1,
+    size = 3.8,
+    color = "gray20",
+    fontface = "italic") +
+  
+  # Annotate 95% CI label on ribbon
+  annotate(
+    "text",
+    x = median(New_data$years_of_education,
+               na.rm = TRUE),
+    y = min(New_data$animals_repetitions,
+             na.rm = TRUE) + 0.2,
+    label = "95% CI",
+    hjust = 0.5,
+    size = 3.2,
+    color = "darkorange",
+    fontface = "italic") +
+  
+  labs(
+    title = "Years of Education and 
+             Animal Repetition Errors",
+    subtitle = "Linear regression fit with 
+                95% confidence interval",
+    x = "Years of Formal Education",
+    y = "Animal Repetitions (frequency)",
+    caption = "Shaded band represents 
+               95% confidence interval") +
+  
+  theme_classic() +
+  theme(
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9,
+      color = "gray40",
+      face = "italic"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    plot.caption = element_text(
+      size = 8,
+      color = "gray50",
+      hjust = 0)
+  )
+
+print(plot2)
+
+
+library(patchwork)
+
+combined_plot <- plot1 + plot2 +
+  plot_annotation(
+    title = "Continuous Demographic Predictors 
+             of Neuropsychological Test Errors",
+    subtitle = "Scatter plots with linear 
+                regression fits",
+    tag_levels = "A",
+    theme = theme(
+      plot.title = element_text(
+        face = "bold", size = 13),
+      plot.subtitle = element_text(
+        size = 10,
+        color = "gray40",
+        face = "italic")
+    )
+  )
+
+print(combined_plot)
+
+# Save combined plot
+ggsave(
+  "Scatter_Age_Education_combined.tiff",
+  plot = combined_plot,
+  width = 12,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+# Save individual plots separately
+ggsave(
+  "Scatter_Age_DelayedIntrusions.tiff",
+  plot = plot1,
+  width = 7,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+ggsave(
+  "Scatter_Education_AnimalRepetitions.tiff",
+  plot = plot2,
+  width = 7,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+cat("All plots saved successfully\n")
+
+
+
+library(patchwork)
+
+combined_plot <- plot1 + plot2 +
+  plot_annotation(
+    title = "Continuous Demographic Predictors 
+             of Neuropsychological Test Errors",
+    subtitle = "Scatter plots with linear 
+                regression fits and 95% CI",
+    tag_levels = "A",
+    theme = theme(
+      plot.title = element_text(
+        face = "bold", size = 13),
+      plot.subtitle = element_text(
+        size = 10,
+        color = "gray40",
+        face = "italic")
+    )
+  )
+
+print(combined_plot)
+
+# Save combined plot
+ggsave(
+  "Scatter_Age_Education_combined2.tiff",
+  plot = combined_plot,
+  width = 12,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+# Save individual plots separately
+ggsave(
+  "Scatter_Age_DelayedIntrusions2.tiff",
+  plot = plot1,
+  width = 7,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+ggsave(
+  "Scatter_Education_AnimalRepetitions3.tiff",
+  plot = plot2,
+  width = 7,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+cat("All plots saved successfully\n")
+
+```
+
+
+
+```{r}
+# importing data
+New_data <- read.csv("C:/Users/HP/Desktop/Ethiopia_dataset/New_data.csv")
+View(New_data)
+
+# Confirm exact column names
+colnames(New_data)
+
+# Check categorical variables
+table(New_data$multilingual)
+table(New_data$sex)
+
+# Check outcome variables
+summary(New_data$vegetables_repetitions)
+summary(New_data$vegetables_rule_violations)
+summary(New_data$animals_rule_violations)
+
+# Check for missing values
+sum(is.na(New_data$multilingual))
+sum(is.na(New_data$sex))
+sum(is.na(New_data$vegetables_repetitions))
+sum(is.na(New_data$vegetables_rule_violations))
+sum(is.na(New_data$animals_rule_violations))
+
+# Convert to factors if needed
+New_data$multilingual <- as.factor(
+  New_data$multilingual)
+New_data$sex <- as.factor(New_data$sex)
+
+# Verify factor levels
+levels(New_data$multilingual)
+levels(New_data$sex)
+
+
+
+library(dplyr)
+library(broom)
+
+# Model 1: Multilingualism vs 
+# Vegetable Repetitions
+model_multi_veg <- lm(
+  vegetables_repetitions ~
+    age +
+    years_of_education +
+    sex +
+    multilingual +
+    vegetables_correct,
+  data = New_data)
+
+multi_veg_coef <- tidy(model_multi_veg) %>%
+  filter(grepl("multilingual",
+               term,
+               ignore.case = TRUE))
+
+b_multi_veg <- round(
+  multi_veg_coef$estimate[1], 3)
+p_multi_veg <- multi_veg_coef$p.value[1]
+p_multi_veg_label <- ifelse(
+  p_multi_veg < 0.001, "p < 0.001",
+  paste0("p = ", round(p_multi_veg, 3)))
+
+cat("Multilingualism vs 
+    Vegetable Repetitions:\n")
+cat("B =", b_multi_veg, "\n")
+cat(p_multi_veg_label, "\n\n")
+
+# Model 2: Sex vs Vegetable Rule Violations
+model_sex_vegrul <- lm(
+  vegetables_rule_violations ~
+    age +
+    years_of_education +
+    sex +
+    multilingual +
+    vegetables_correct,
+  data = New_data)
+
+sex_vegrul_coef <- tidy(model_sex_vegrul) %>%
+  filter(grepl("sex",
+               term,
+               ignore.case = TRUE))
+
+b_sex_vegrul <- round(
+  sex_vegrul_coef$estimate[1], 3)
+p_sex_vegrul <- sex_vegrul_coef$p.value[1]
+p_sex_vegrul_label <- ifelse(
+  p_sex_vegrul < 0.001, "p < 0.001",
+  paste0("p = ", round(p_sex_vegrul, 3)))
+
+cat("Sex vs Vegetable Rule Violations:\n")
+cat("B =", b_sex_vegrul, "\n")
+cat(p_sex_vegrul_label, "\n\n")
+
+# Model 3: Sex vs Animal Rule Violations
+model_sex_anirul <- lm(
+  animals_rule_violations ~
+    age +
+    years_of_education +
+    sex +
+    multilingual +
+    animals_correct,
+  data = New_data)
+
+sex_anirul_coef <- tidy(model_sex_anirul) %>%
+  filter(grepl("sex",
+               term,
+               ignore.case = TRUE))
+
+b_sex_anirul <- round(
+  sex_anirul_coef$estimate[1], 3)
+p_sex_anirul <- sex_anirul_coef$p.value[1]
+p_sex_anirul_label <- ifelse(
+  p_sex_anirul < 0.001, "p < 0.001",
+  paste0("p = ", round(p_sex_anirul, 3)))
+
+cat("Sex vs Animal Rule Violations:\n")
+cat("B =", b_sex_anirul, "\n")
+cat(p_sex_anirul_label, "\n")
+
+
+
+library(ggplot2)
+
+# Custom labels for multilingualism
+# Adjust these to match your actual
+# factor levels
+multilingual_labels <- c(
+  "0" = "Monolingual",
+  "1" = "Multilingual")
+
+plot1 <- ggplot(New_data,
+  aes(x = multilingual,
+      y = vegetables_repetitions,
+      fill = multilingual)) +
+  
+  # Boxplot
+  geom_boxplot(
+    alpha = 0.65,
+    outlier.shape = NA,
+    width = 0.45,
+    linewidth = 0.7) +
+  
+  # Jittered individual points
+  geom_jitter(
+    width = 0.12,
+    alpha = 0.45,
+    size = 2.2,
+    shape = 16,
+    color = "gray25") +
+  
+  # Custom fill colors
+  scale_fill_manual(
+    values = c("steelblue", "salmon"),
+    labels = multilingual_labels) +
+  
+  # Custom x axis labels
+  scale_x_discrete(
+    labels = multilingual_labels) +
+  
+  # Annotate B and p value
+  annotate(
+    "text",
+    x = 1.5,
+    y = max(
+      New_data$vegetables_repetitions,
+      na.rm = TRUE) * 1.05,
+    label = paste0(
+      "B = ", b_multi_veg,
+      "\n", p_multi_veg_label),
+    hjust = 0.5,
+    size = 3.8,
+    color = "gray20",
+    fontface = "italic") +
+  
+  # Labels
+  labs(
+    title = "Multilingualism and 
+             Vegetable Repetition Errors",
+    subtitle = "Individual data points shown 
+                with group boxplots",
+    x = "Language Status",
+    y = "Vegetable Repetitions (frequency)",
+    caption = "Box shows IQR; 
+               horizontal line shows median; 
+               dots show individual participants") +
+  
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9,
+      color = "gray40",
+      face = "italic"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    plot.caption = element_text(
+      size = 8,
+      color = "gray50",
+      hjust = 0)
+  )
+
+print(plot1)
+
+
+
+
+# Custom labels for sex
+# Adjust to match your actual factor levels
+sex_labels <- c("1" = "Male",
+                "2" = "Female")
+
+plot2 <- ggplot(New_data,
+  aes(x = sex,
+      y = vegetables_rule_violations,
+      fill = sex)) +
+  
+  # Boxplot
+  geom_boxplot(
+    alpha = 0.65,
+    outlier.shape = NA,
+    width = 0.45,
+    linewidth = 0.7) +
+  
+  # Jittered individual points
+  geom_jitter(
+    width = 0.12,
+    alpha = 0.45,
+    size = 2.2,
+    shape = 16,
+    color = "gray25") +
+  
+  # Custom fill colors
+  scale_fill_manual(
+    values = c("steelblue", "salmon"),
+    labels = sex_labels) +
+  
+  # Custom x axis labels
+  scale_x_discrete(
+    labels = sex_labels) +
+  
+  # Annotate B and p value
+  annotate(
+    "text",
+    x = 1.5,
+    y = max(
+      New_data$vegetables_rule_violations,
+      na.rm = TRUE) * 1.05,
+    label = paste0(
+      "B = ", b_sex_vegrul,
+      "\n", p_sex_vegrul_label),
+    hjust = 0.5,
+    size = 3.8,
+    color = "gray20",
+    fontface = "italic") +
+  
+  # Labels
+  labs(
+    title = "Sex and Vegetable 
+             Rule Violation Errors",
+    subtitle = "Individual data points shown 
+                with group boxplots",
+    x = "Sex",
+    y = "Vegetable Rule Violations 
+         (frequency)",
+    caption = "Box shows IQR; 
+               horizontal line shows median; 
+               dots show individual 
+               participants") +
+  
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9,
+      color = "gray40",
+      face = "italic"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    plot.caption = element_text(
+      size = 8,
+      color = "gray50",
+      hjust = 0)
+  )
+
+print(plot2)
+
+
+
+
+
+plot3 <- ggplot(New_data,
+  aes(x = sex,
+      y = animals_rule_violations,
+      fill = sex)) +
+  
+  # Boxplot
+  geom_boxplot(
+    alpha = 0.65,
+    outlier.shape = NA,
+    width = 0.45,
+    linewidth = 0.7) +
+  
+  # Jittered individual points
+  geom_jitter(
+    width = 0.12,
+    alpha = 0.45,
+    size = 2.2,
+    shape = 16,
+    color = "gray25") +
+  
+  # Custom fill colors
+  scale_fill_manual(
+    values = c("steelblue", "salmon"),
+    labels = sex_labels) +
+  
+  # Custom x axis labels
+  scale_x_discrete(
+    labels = sex_labels) +
+  
+  # Annotate B and p value
+  annotate(
+    "text",
+    x = 1.5,
+    y = max(
+      New_data$animals_rule_violations,
+      na.rm = TRUE) * 1.05,
+    label = paste0(
+      "B = ", b_sex_anirul,
+      "\n", p_sex_anirul_label),
+    hjust = 0.5,
+    size = 3.8,
+    color = "gray20",
+    fontface = "italic") +
+  
+  # Labels
+  labs(
+    title = "Sex and Animal 
+             Rule Violation Errors",
+    subtitle = "Individual data points shown 
+                with group boxplots",
+    x = "Sex",
+    y = "Animal Rule Violations (frequency)",
+    caption = "Box shows IQR; 
+               horizontal line shows median; 
+               dots show individual 
+               participants") +
+  
+  theme_classic() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(
+      face = "bold", size = 12),
+    plot.subtitle = element_text(
+      size = 9,
+      color = "gray40",
+      face = "italic"),
+    axis.title = element_text(
+      face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    plot.caption = element_text(
+      size = 8,
+      color = "gray50",
+      hjust = 0)
+  )
+
+print(plot3)
+
+
+
+
+library(patchwork)
+
+# Combine all three plots
+combined_boxplots <- (plot1 | plot2 | plot3) +
+  plot_annotation(
+    title = "Categorical Demographic Predictors 
+             of Neuropsychological Test Errors",
+    subtitle = "Boxplots with individual data 
+                points (jitter). 
+                B and p values from full 
+                multiple regression models.",
+    tag_levels = "A",
+    theme = theme(
+      plot.title = element_text(
+        face = "bold", size = 13),
+      plot.subtitle = element_text(
+        size = 10,
+        color = "gray40",
+        face = "italic")
+    )
+  )
+
+print(combined_boxplots)
+
+# Save combined plot
+ggsave(
+  "Boxplots_categorical_combined20.tiff",
+  plot = combined_boxplots,
+  width = 14,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+# Save each plot individually
+ggsave(
+  "Boxplot_Multilingual_VegRepetitions21.tiff",
+  plot = plot1,
+  width = 6,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+ggsave(
+  "Boxplot_Sex_VegRuleViolations22.tiff",
+  plot = plot2,
+  width = 6,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+ggsave(
+  "Boxplot_Sex_AnimalRuleViolations23.tiff",
+  plot = plot3,
+  width = 6,
+  height = 6,
+  dpi = 300,
+  units = "in",
+  compression = "lzw")
+
+cat("All boxplots saved successfully\n")
+```
+
+
+
+
